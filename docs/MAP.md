@@ -10,6 +10,7 @@
 | `.godot-version` | 팀 공통 Godot 버전 |
 | `CLAUDE.md` | 에이전트 작업 규칙 |
 | `.claude/settings.json` | 에이전트 읽기 금지 경로 |
+| `.mcp.json` | 프로젝트 공용 MCP 서버(노션) |
 | `.vscode/` | VS Code 연동 설정(권장 확장, 디버그 실행) |
 
 ## 폴더

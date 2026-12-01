@@ -6,7 +6,8 @@
 
 - 폴더·파일 위치는 `docs/MAP.md`로 찾는다. 저장소 전체를 탐색하지 않는다.
 - 설계: `spec/architecture.md`(모듈 ID·의존·마일스톤), 모듈별 명세는 `spec/`.
-- 기획 요약: `docs/design-summary.md`. 필요한 절만 읽는다. 원본은 노션.
+- 기획 요약: `docs/design-summary.md`. 필요한 절만 읽는다.
+- 기획 원본(노션 MCP): 기획안 v0.5 `41c1ef2cbd5681ff92ddc41a3d7291b0`, 전체 설계도 `4291ef2cbd5681ceb596c5c9964f0cb8`. 요약과 다르면 노션이 우선. 노션 수정은 사람 확인 후에만.
 
 ## 폴더 역할
 
