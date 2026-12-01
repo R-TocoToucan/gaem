@@ -15,8 +15,9 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$env:CLAUDE_PROJECT_DIR\tools\hooks\format-gd.ps1\""
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/tools/hooks/format-gd.ps1"],
+            "timeout": 30
           }
         ]
       }
