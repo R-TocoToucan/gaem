@@ -1,0 +1,19 @@
+# Godot
+.godot/
+builds/
+*.tmp
+
+# Godot 4 keeps .import files and export_presets.cfg in version control.
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editors
+*.swp
+.vs/
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json

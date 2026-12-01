@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./assets/**)",
+      "Read(./.godot/**)",
+      "Read(./builds/**)",
+      "Edit(./assets/**)",
+      "Edit(./.godot/**)"
+    ]
+  }
+}
