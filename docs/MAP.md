@@ -26,4 +26,5 @@
 | `tools/` | PowerShell 스크립트 | — |
 | `addons/` | 서드파티 애드온(GUT 등) | — |
 | `docs/` | 지도, 기획 요약, ADR | `docs/design-summary.md`, `docs/adr/` |
+| `docs/research/` | 조사 자료(참고용) | `docs/research/unique-systems-survey.md`(덱빌딩 고유 시스템 조사) |
 | `spec/` | 설계도·명세 | `spec/architecture.md`, `spec/capability-map.md`, `spec/m0-repo-setup.md` |
