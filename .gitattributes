@@ -24,3 +24,6 @@
 *.ttf filter=lfs diff=lfs merge=lfs -text lockable
 *.otf filter=lfs diff=lfs merge=lfs -text lockable
 *.glb filter=lfs diff=lfs merge=lfs -text lockable
+
+# Third-party addons are committed as-is; never route them through LFS (CI checks out with lfs: false).
+addons/** !filter !diff !merge

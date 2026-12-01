@@ -7,5 +7,19 @@
       "Edit(./assets/**)",
       "Edit(./.godot/**)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "& \"$env:CLAUDE_PROJECT_DIR\tools\hooks\format-gd.ps1\""
+          }
+        ]
+      }
+    ]
   }
 }
