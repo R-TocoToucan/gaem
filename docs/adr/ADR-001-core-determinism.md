@@ -1,6 +1,6 @@
 # ADR-001: core 계층의 결정론 규칙
 
-- 상태: 제안
+- 상태: 채택
 - 날짜: 2026-12-02
 - 관련: spec/architecture.md 1절 원칙 2(결정론), spec/m0-rng.md
 

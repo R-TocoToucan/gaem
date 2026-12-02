@@ -1,6 +1,6 @@
 # Spec: rng (M0-3)
 
-> 상태: 초안, 검토 대기. 상위 문서: spec/architecture.md v0.2. 선행: test-harness(완료). 규칙: docs/adr/ADR-001-core-determinism.md.
+> 상태: 구현 완료(PR 검토 대기). 상위 문서: spec/architecture.md v0.2. 선행: test-harness(완료). 규칙: docs/adr/ADR-001-core-determinism.md.
 
 ## 1. 목적
 
