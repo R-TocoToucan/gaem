@@ -1,0 +1,19 @@
+# ADR-001 section 3 forbidden patterns for core/. One per line: <name><TAB><extended regex>.
+# Shared by tools/check-core.ps1 and tools/check-core.sh. Keep regexes valid for both
+# .NET and GNU grep -E (use only \b \s \w \( \) \. and plain classes).
+node-extends	^\s*extends\s+(Node|Node2D|Node3D|Control|CanvasItem|CanvasLayer|Window|Viewport|SubViewport|Timer|AnimationPlayer)\b
+node-new	\b(Node|Node2D|Node3D|Control|CanvasItem|CanvasLayer|Timer)\.new\(
+scene-tree	\b(get_tree\(|SceneTree)
+signal-decl	^\s*signal\s
+signal-use	(\bconnect\(|\bemit_signal\(|\.emit\()
+global-rng	\b(randi|randf|randi_range|randf_range|rand_range|randomize|seed|rand_from_seed)\(
+rng-class	\bRandomNumberGenerator\b
+time-class	\bTime\.
+os-time	\bOS\.get_(ticks_|unix_time)
+engine-frames	\bEngine\.get_(frames_|physics_frames)
+process-callback	\b_(physics_)?process\b
+await	\bawait\b
+hash	\b(hash\(|get_instance_id\()
+float-type	\bfloat\b
+float-vector	\bVector[234]\b
+float-literal	\b[0-9]+\.[0-9]+\b

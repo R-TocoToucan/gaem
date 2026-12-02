@@ -47,3 +47,6 @@ jobs:
         run: |
           gdformat --check core app presentation tests
           gdlint core app presentation tests
+
+      - name: Core determinism check (ADR-001)
+        run: bash tools/check-core.sh

@@ -1,4 +1,4 @@
-# gdformat --check + gdlint over core/, app/, presentation/, tests/.
+# gdformat --check + gdlint + check-core over core/, app/, presentation/, tests/.
 # -Fix runs gdformat to rewrite files instead of checking.
 param([switch]$Fix)
 
@@ -15,7 +15,9 @@ try {
     $fmt = $LASTEXITCODE
     & gdlint @targets
     $lint = $LASTEXITCODE
-    if ($fmt -ne 0 -or $lint -ne 0) { exit 1 }
+    & "$PSScriptRoot/check-core.ps1"
+    $core = $LASTEXITCODE
+    if ($fmt -ne 0 -or $lint -ne 0 -or $core -ne 0) { exit 1 }
     exit 0
 } finally {
     Pop-Location
