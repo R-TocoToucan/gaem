@@ -7,5 +7,20 @@
       "Edit(./assets/**)",
       "Edit(./.godot/**)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${CLAUDE_PROJECT_DIR}/tools/hooks/format-gd.ps1"],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }

@@ -35,7 +35,8 @@
 
 ## 테스트
 
-- (test-harness 완료 후 명령을 채움)
+- 파일 하나: `tools/test.ps1 -File tests/unit/test_x.gd`, 폴더: `-Dir tests/unit`, 전체: `tools/test.ps1`. 종료 코드 0이면 통과.
+- 린트·서식: `tools/lint.ps1`(`-Fix`로 자동 정리). `GODOT` 환경 변수 필요.
 - 수정 중에는 건드린 모듈의 테스트만 실행한다. 전체 테스트는 완료 시 1회.
 - 같은 테스트를 이유 없이 반복하지 않는다.
 
