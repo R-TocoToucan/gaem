@@ -1,51 +1,51 @@
-# ADR-001: core 계층의 결정론 규칙
+# ADR-001: Determinism rules for the core layer
 
-- 상태: 채택
-- 날짜: 2026-12-02
-- 관련: spec/architecture.md 1절 원칙 2(결정론), spec/m0-rng.md
+- Status: Accepted
+- Date: 2026-12-02
+- Related: spec/architecture.md section 1 principle 2 (determinism), spec/m0-rng.md
 
-## 배경
+## Context
 
-멀티 동기화, 리플레이, 교대 노드 기록, 밸런스 시뮬레이션은 모두 "같은 시드 + 같은 명령열 = 같은 결과"를 전제로 함. 이 전제는 PC, OS, 실행 횟수, 연출 배속과 무관하게 지켜져야 함. 이를 깨는 대표 원인은 부동소수점 오차, 엔진 전역 난수, 시간·프레임 의존, 노드 트리·시그널의 처리 순서임.
+Multiplayer sync, replays, swap-node records, and balance simulation all assume "same seed + same command sequence = same result". This must hold regardless of PC, OS, run count, or presentation speed. The usual ways to break it are floating-point error, the engine's global RNG, time/frame dependence, and node-tree or signal ordering.
 
-## 결정
+## Decision
 
-### 1. 적용 범위
+### 1. Scope
 
-`core/` 아래 모든 스크립트. `app/`, `presentation/`은 대상 아님(연출용 난수·시간·float 자유 사용).
+Every script under `core/`. `app/` and `presentation/` are exempt (they may use presentation RNG, time, and floats freely).
 
-### 2. 수치
+### 2. Numbers
 
-- 로직 수치는 `int`만 사용. 비율은 정수 분자·분모 또는 퍼밀(1/1000) 단위 정수로 표현.
-- 나눗셈은 정수 나눗셈을 쓰고, 반올림 방식(내림 기본)을 함수 주석에 명시.
-- `float`, `Vector2`, `Vector3` 등 실수 기반 타입은 로직 상태와 계산에 쓰지 않음.
-- 64비트 정수 곱셈의 넘침은 2의 보수로 감김(Godot 4.7.2에서 확인). 난수 등 의도적 감김에만 사용.
-- 음수에 대한 `>>`는 부호 확장됨. 논리 시프트가 필요하면 시프트 후 마스크로 처리.
+- Logic values are `int` only. Express ratios as integer numerator/denominator or as per-mille (1/1000) integers.
+- Use integer division and state the rounding mode (floor by default) in the function's comment.
+- Do not use `float`, `Vector2`, `Vector3`, or other float-based types in logic state or calculations.
+- 64-bit integer multiplication wraps around as two's complement (verified on Godot 4.7.2). Rely on wraparound only where intended, such as RNG.
+- `>>` on negative values sign-extends. For a logical shift, mask after shifting.
 
-### 3. 금지 API (core 안)
+### 3. Forbidden APIs (inside core)
 
-| 분류 | 금지 대상 | 대신 |
+| Category | Forbidden | Use instead |
 | --- | --- | --- |
-| 노드·씬 | `Node` 및 하위 클래스 상속·생성, `get_tree()`, `SceneTree` | `RefCounted` 기반 클래스 |
-| 시그널 | `signal` 선언, `connect`, `emit_signal` | command-event 모듈의 이벤트 |
-| 전역 난수 | `randi`, `randf`, `randi_range`, `randf_range`, `randomize`, `seed`, `RandomNumberGenerator` | rng 모듈의 스트림 |
-| 시간 | `Time`, `OS.get_ticks_*`, `OS.get_unix_time*`, `Engine.get_frames_*`, `_process`, `_physics_process`, `await` | 라운드·명령 단위 진행 |
-| 비결정 해시 | `hash()`, 객체 ID(`get_instance_id`) 기반 정렬·분기 | 고정 ID 비교 |
-| 실수 | `float` 타입 선언, 실수 리터럴 연산 | 정수 |
+| Nodes and scenes | Extending or instantiating `Node` and subclasses, `get_tree()`, `SceneTree` | `RefCounted`-based classes |
+| Signals | `signal` declarations, `connect`, `emit_signal` | Events from the command-event module |
+| Global RNG | `randi`, `randf`, `randi_range`, `randf_range`, `randomize`, `seed`, `RandomNumberGenerator` | Streams from the rng module |
+| Time | `Time`, `OS.get_ticks_*`, `OS.get_unix_time*`, `Engine.get_frames_*`, `_process`, `_physics_process`, `await` | Progress by round and by command |
+| Non-deterministic hashing | `hash()`, sorting or branching on object IDs (`get_instance_id`) | Compare fixed IDs |
+| Floats | `float` declarations, float-literal arithmetic | Integers |
 
-### 4. 자료구조
+### 4. Data structures
 
-- 순회 순서가 결과에 영향을 주는 곳은 `Array` 또는 삽입 순서가 보장된 `Dictionary`만 사용하고, 정렬이 필요하면 고정 ID로 정렬.
-- 정렬은 동점 처리 기준까지 명시(예: 속도 → 아군 우선 → 슬롯 번호).
+- Where iteration order affects results, use only `Array` or insertion-ordered `Dictionary`. When sorting is needed, sort by fixed ID.
+- Every sort specifies its tie-breakers (for example: speed → ally first → slot number).
 
-### 5. 강제 방법
+### 5. Enforcement
 
-- `tools/check-core.ps1`(Windows)과 CI 단계에서 `core/`의 금지 패턴을 문자열 검사. 위반 시 실패.
-- 검사는 주석 줄을 제외함. 오탐이 나면 해당 줄 끝에 `# core-allow: <사유>`를 달아 예외 처리하고, PR에서 검토.
-- 리플레이 해시 테스트는 state-serialization에서 CI에 추가.
+- `tools/check-core.ps1` (Windows) and a CI step scan `core/` for forbidden patterns. Any hit fails.
+- Comment lines are skipped. For a false positive, append `# core-allow: <reason>` to the line and have it reviewed in the PR.
+- The replay-hash test is added to CI by state-serialization.
 
-## 영향
+## Consequences
 
-- core 작성 시 Godot 내장 편의 기능(시그널, 타이머, 내장 난수)을 쓸 수 없어 코드가 조금 길어짐.
-- 대신 core는 노드 없이 헤드리스 단위 테스트로 전부 검증 가능하고, 같은 입력이면 어디서든 같은 결과가 보장됨.
-- 이 규칙을 나중에 도입하면 기존 로직 전체를 다시 검토해야 하므로 첫 core 모듈(rng) 전에 확정함.
+- Core code cannot use Godot conveniences (signals, timers, built-in RNG), so it is somewhat longer.
+- In exchange, all of core is testable headless without nodes, and identical input gives identical results everywhere.
+- Introducing these rules later would mean re-reviewing all existing logic, so they were fixed before the first core module (rng).
