@@ -1,0 +1,4 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+resource_name = "not content: a plain Resource without a ContentDef script"

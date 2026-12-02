@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+owner = &"character.knight"
+cost = 2
+rarity = &"rare"
+keywords = Array[StringName]([&"attack"])
+attribute = &"attribute.fire"
+id = &"card.knight_flame_slash"

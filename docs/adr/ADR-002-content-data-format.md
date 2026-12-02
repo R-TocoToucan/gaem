@@ -1,6 +1,6 @@
 # ADR-002: Content data format and IDs
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-02
 - Related: spec/architecture.md section 1 principles 3 (data-driven) and 5 (versioned saves), spec/m0-data-defs.md, ADR-001
 
