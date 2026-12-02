@@ -17,6 +17,7 @@ var _handlers: Dictionary[StringName, Callable] = {}
 var _queue: Array[GameCommand] = []
 var _queue_derived: Array[bool] = []
 var _processing: bool = false
+var _in_handler: bool = false
 
 
 ## handler: func(cmd: GameCommand, ctx: CommandContext) -> void
@@ -25,9 +26,11 @@ func register(type: StringName, handler: Callable) -> void:
 	_handlers[type] = handler
 
 
+## Commands submitted by a handler are derived (core re-creates them on replay).
+## Commands from anywhere else, listeners included, are external and must be recorded for replay.
 func submit(cmd: GameCommand) -> void:
 	_queue.append(cmd)
-	_queue_derived.append(_processing)
+	_queue_derived.append(_in_handler)
 
 
 ## Runs queued commands (including ones queued meanwhile). Returns how many were processed.
@@ -52,7 +55,9 @@ func _process_one(cmd: GameCommand, derived: bool) -> void:
 	var ctx: CommandContext = CommandContext.new(cmd_index)
 
 	if _handlers.has(cmd.type):
+		_in_handler = true
 		_handlers[cmd.type].call(cmd, ctx)
+		_in_handler = false
 	else:
 		ctx.reject(EventTypes.REASON_UNKNOWN_COMMAND)
 

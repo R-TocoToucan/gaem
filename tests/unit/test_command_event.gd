@@ -176,6 +176,24 @@ func test_listener_can_submit_and_it_follows_the_same_rules() -> void:
 	assert_eq(ns, [0, 1, 100])
 
 
+func test_listener_submissions_are_external_and_replay_without_listeners() -> void:
+	var f: Fixture = _fx()
+	f.proc.bus.subscribe(
+		func(e: GameEvent) -> void:
+			if e.payload.get("n", -1) == 0:
+				f.proc.submit(_echo_cmd(100))
+	)
+	f.proc.submit(_echo_cmd(0))
+	f.proc.process_pending()
+	assert_eq(f.proc.command_log.external_to_array().size(), 2)
+
+	var replay: Fixture = _fx()
+	for d: Dictionary in f.proc.command_log.external_to_array():
+		replay.proc.submit(GameCommand.from_dict(d))
+	replay.proc.process_pending()
+	assert_eq(replay.proc.event_log.to_array(), f.proc.event_log.to_array())
+
+
 # 7
 func test_replaying_the_command_log_reproduces_the_event_log() -> void:
 	var f: Fixture = _fx()
