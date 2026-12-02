@@ -1,101 +1,101 @@
 # Spec: rng (M0-3)
 
-> 상태: 구현 완료(PR 검토 대기). 상위 문서: spec/architecture.md v0.2. 선행: test-harness(완료). 규칙: docs/adr/ADR-001-core-determinism.md.
+> Status: Done. Parent: spec/architecture.md v0.2. Requires: test-harness (done). Rules: docs/adr/ADR-001-core-determinism.md.
 
-## 1. 목적
+## 1. Goal
 
-런 시드 하나에서 용도별로 독립된 난수 스트림을 만들고, 그 상태를 저장·복원한다. 같은 시드면 어느 PC·엔진 패치에서든 같은 수열이 나와야 한다. 맵, 전투, 보상, 이벤트, 셔플이 서로의 난수를 소비하지 않게 분리해서, 한쪽 콘텐츠를 바꿔도 다른 쪽 결과가 흔들리지 않게 한다.
+From one run seed, create independent RNG streams per purpose, and save and restore their state. The same seed must give the same sequence on any PC and any engine patch. Map, combat, reward, event, and shuffle never consume each other's randomness, so changing content on one side never shifts results on another.
 
-## 2. 산출물
+## 2. Deliverables
 
-### 2.1 알고리즘
+### 2.1 Algorithm
 
-- PCG32(64비트 상태, 32비트 출력, XSH-RR)를 GDScript 정수 연산으로 직접 구현함.
-- Godot 내장 `RandomNumberGenerator`를 쓰지 않는 이유: 내부 알고리즘이 엔진 버전에 묶여 있어, 엔진 업데이트 후 저장 파일·리플레이 재현이 깨질 위험이 있음. 직접 구현하면 엔진과 무관하게 수열이 고정됨.
-- 기준 수열로 검증: 초기 상태 42, 스트림 54일 때 첫 6개 출력 `0xa15c02b7 0x7b47f409 0xba1d3330 0x83d2f293 0xbfa4784b 0xcbed606e`(PCG 공식 예제와 동일, 사전 확인함).
+- PCG32 (64-bit state, 32-bit output, XSH-RR), implemented directly with GDScript integer arithmetic.
+- Why not Godot's `RandomNumberGenerator`: its algorithm is tied to the engine version, so an engine update could break save and replay reproduction. A direct implementation fixes the sequence independent of the engine.
+- Reference check: with initial state 42 and stream 54, the first 6 outputs are `0xa15c02b7 0x7b47f409 0xba1d3330 0x83d2f293 0xbfa4784b 0xcbed606e` (matches the official PCG example; verified beforehand).
 
-### 2.2 스트림
+### 2.2 Streams
 
-- 스트림은 고정 정수 ID로 구분: 맵 1, 전투 2, 보상 3, 이벤트 4, 셔플 5.
-- ID는 한번 정하면 바꾸지 않음. 새 용도는 다음 번호로 추가.
-- 각 스트림은 같은 런 시드 + 자기 ID를 PCG 스트림 선택값으로 써서 초기화함. 스트림끼리 수열이 겹치지 않고, 생성 순서와 무관하게 같은 결과가 나옴.
-- 연출용 난수는 이 모듈 대상이 아님(presentation에서 엔진 난수 사용).
+- Streams have fixed integer IDs: map 1, combat 2, reward 3, event 4, shuffle 5.
+- An ID never changes once assigned. New purposes take the next number.
+- Each stream is seeded with the run seed and uses its own ID as the PCG stream selector. Streams never overlap, and creation order does not affect results.
+- Presentation randomness is out of scope (presentation uses the engine RNG).
 
 ### 2.3 API (`core/rng/`)
 
 `RngStream` (RefCounted)
 
-| 메서드 | 동작 |
+| Method | Behavior |
 | --- | --- |
-| `next_u32() -> int` | 0 이상 2^32 미만 |
-| `range_int(lo: int, hi: int) -> int` | lo 이상 hi 이하. 치우침 없는 거절 표본 추출 |
-| `chance(num: int, den: int) -> bool` | num/den 확률 |
-| `pick_index(size: int) -> int` | 0 이상 size 미만 |
-| `weighted_index(weights: PackedInt64Array) -> int` | 정수 가중치 비례 선택. 가중치 0은 선택 안 됨 |
-| `shuffle(items: Array) -> void` | 피셔–예이츠, 제자리 섞기 |
-| `get_state() -> Dictionary` / `set_state(d: Dictionary) -> void` | 상태 저장·복원 |
+| `next_u32() -> int` | 0 ≤ result < 2^32 |
+| `range_int(lo: int, hi: int) -> int` | lo ≤ result ≤ hi. Unbiased rejection sampling |
+| `chance(num: int, den: int) -> bool` | True with probability num/den |
+| `pick_index(size: int) -> int` | 0 ≤ result < size |
+| `weighted_index(weights: PackedInt64Array) -> int` | Pick in proportion to integer weights. Zero weights are never picked |
+| `shuffle(items: Array) -> void` | Fisher–Yates, in place |
+| `get_state() -> Dictionary` / `set_state(d: Dictionary) -> void` | Save and restore state |
 
 `RngService` (RefCounted)
 
-| 메서드 | 동작 |
+| Method | Behavior |
 | --- | --- |
-| `_init(run_seed: int)` | 런 시드로 초기화 |
-| `stream(id: int) -> RngStream` | 해당 스트림(처음 요청 시 생성) |
-| `save_state() -> Dictionary` / `load_state(d: Dictionary) -> void` | 시드 + 생성된 모든 스트림 상태 |
+| `_init(run_seed: int)` | Initialize with the run seed |
+| `stream(id: int) -> RngStream` | The stream for that ID (created on first request) |
+| `save_state() -> Dictionary` / `load_state(d: Dictionary) -> void` | Seed + state of every created stream |
 
-- 잘못된 인자(lo > hi, size ≤ 0, den ≤ 0, 가중치 합 0, 음수 가중치)는 `assert`로 실패시킴. 조용히 넘기지 않음.
-- 스트림 ID 상수는 `RngStreams` 같은 한 곳에 모음. 코드 곳곳에 숫자를 쓰지 않음.
-- 저장 형식에 `version: 1` 필드 포함.
+- Invalid arguments (lo > hi, size ≤ 0, den ≤ 0, zero total weight, negative weight) fail an `assert`. Never pass silently.
+- Stream ID constants live in one place (`RngStreams`). No bare numbers scattered in code.
+- The save format includes a `version: 1` field.
 
-### 2.4 core 규칙 검사 도구 (ADR-001 5절)
+### 2.4 Core rule checker (ADR-001 section 5)
 
-- `tools/check-core.ps1`: `core/`의 금지 패턴(ADR-001 3절) 문자열 검사, 주석 줄과 `# core-allow:` 줄 제외. 위반 시 파일·줄 출력 후 종료 코드 1.
-- CI에 같은 검사를 Bash로 추가.
-- `tools/lint.ps1`에서도 호출해 로컬 린트 한 번으로 함께 확인.
+- `tools/check-core.ps1`: string scan of `core/` for the forbidden patterns (ADR-001 section 3), skipping comment lines and lines with `# core-allow:`. On a hit, print file and line, exit 1.
+- Add the same check to CI in Bash.
+- Call it from `tools/lint.ps1` so one local lint run covers it.
 
-### 2.5 테스트 (`tests/unit/test_rng.gd`)
+### 2.5 Tests (`tests/unit/test_rng.gd`)
 
-1. 기준 수열(2.1) 일치.
-2. 같은 시드 → 같은 수열, 다른 시드 → 다른 수열.
-3. 스트림 독립성: 전투 스트림을 많이 뽑아도 보상 스트림 수열은 그대로.
-4. 생성 순서 무관: 스트림을 3→1 순으로 만들든 1→3 순으로 만들든 각 수열 동일.
-5. 저장·복원: 중간 상태를 저장하고 더 뽑은 뒤 복원하면 같은 값이 다시 나옴(서비스·스트림 둘 다).
-6. `range_int` 경계값 포함, 범위 밖 값 없음(1만 회).
-7. `weighted_index`: 가중치 0인 항목 미선택, 큰 표본에서 비율 근사(허용 오차 명시).
-8. `shuffle`: 원소 집합 보존, 같은 시드면 같은 결과.
-9. 잘못된 인자에 대한 실패 확인은 GUT에서 assert 검사가 어려우면 생략하고 주석으로 사유 기록.
+1. Matches the reference sequence (2.1).
+2. Same seed → same sequence; different seed → different sequence.
+3. Stream independence: drawing a lot from combat leaves the reward sequence unchanged.
+4. Creation order does not matter: creating streams 3→1 or 1→3 gives the same sequences.
+5. Save/restore: save mid-sequence, draw more, restore, and the same values come out again (service and stream).
+6. `range_int` includes both bounds and never leaves the range (10,000 draws).
+7. `weighted_index`: zero-weight items never picked; ratios approximate weights on a large sample (tolerance stated).
+8. `shuffle`: preserves the element set; same seed gives the same result.
+9. Failure on invalid arguments: skip if GUT cannot check asserts, and record why in a comment.
 
-## 3. 완료 기준
+## 3. Completion criteria
 
-1. 2.5의 테스트가 `tools/test.ps1 -File tests/unit/test_rng.gd`로 통과.
-2. `tools/check-core.ps1`이 현재 core에서 통과하고, 일부러 `randi()`를 넣으면 실패(확인 후 제거).
-3. `tools/lint.ps1` 통과.
-4. PR에서 CI(테스트·린트·core 검사) 통과.
-5. ADR-001 상태를 "채택"으로 변경.
+1. The tests in 2.5 pass with `tools/test.ps1 -File tests/unit/test_rng.gd`.
+2. `tools/check-core.ps1` passes on the current core and fails when `randi()` is added (remove it afterwards).
+3. `tools/lint.ps1` passes.
+4. CI (tests, lint, core check) passes on the PR.
+5. ADR-001 status changed to "Accepted".
 
-## 4. 범위 밖
+## 4. Out of scope
 
-시드 문자열 표시·입력 형식(UI 단계), 연출용 난수, 상태 직렬화 공통 틀(state-serialization), 리플레이 해시 테스트.
+Seed string display and input format (UI stage), presentation randomness, the shared serialization framework (state-serialization), replay-hash test.
 
-## 5. 작업 경계
+## 5. Boundaries
 
-- **항상:** ADR-001 준수, 정적 타입, 스트림 ID는 상수로.
-- **먼저 확인:** 알고리즘 변경, 스트림 ID 변경·삭제, 금지 목록 변경.
-- **금지:** 엔진 내장 난수 사용, float 사용.
+- **Always:** follow ADR-001, static typing, stream IDs as constants.
+- **Ask first:** changing the algorithm, changing or removing a stream ID, changing the forbidden list.
+- **Never:** use the engine's built-in RNG, use floats.
 
-## 6. 작업 분할(예정)
+## 6. Work breakdown
 
-1. `RngStream`(PCG32) + 기준 수열 테스트
-2. 정수 범위·가중치·셔플 + 테스트
-3. `RngService`, 스트림 ID 상수, 저장·복원 + 테스트
-4. `tools/check-core.ps1`, CI·lint 연결
-5. MAP.md 반영, ADR-001 채택 처리
+1. `RngStream` (PCG32) + reference-sequence test
+2. Integer range, weights, shuffle + tests
+3. `RngService`, stream ID constants, save/restore + tests
+4. `tools/check-core.ps1`, CI and lint hookup
+5. Update MAP.md, mark ADR-001 accepted
 
-## 7. 영향
+## 7. Impact
 
-- 맵 생성, 셔플, 보상, 이벤트, 적 행동 등 난수를 쓰는 모든 로직이 이 API를 거침.
-- 알고리즘이나 스트림 ID를 나중에 바꾸면 기존 저장 파일·리플레이·교대 노드 기록이 재현되지 않음. 그래서 지금 고정하고 변경을 "먼저 확인" 대상으로 둠.
+- Every piece of logic that uses randomness (map generation, shuffling, rewards, events, enemy actions) goes through this API.
+- Changing the algorithm or stream IDs later breaks reproduction of existing saves, replays, and swap-node records. That is why they are fixed now and changes are "ask first".
 
-## 8. 후속 과제
+## 8. Follow-ups
 
-- **저장 형식의 정수 보존:** Godot의 JSON은 숫자를 실수로 읽음. 저장 데이터를 JSON으로 쓰면 상태값(64비트 정수)이 손상되고 형식 검사도 실패함. state-serialization에서 정수를 보존하는 저장 방식(`var_to_str`/`str_to_var`, 또는 정수를 문자열로 저장)을 정할 것.
+- **Preserving integers in saves:** Godot's JSON parses numbers as floats. Writing save data as JSON corrupts state values (64-bit integers) and fails type checks. state-serialization must choose an integer-preserving format (`var_to_str`/`str_to_var`, or integers stored as strings).

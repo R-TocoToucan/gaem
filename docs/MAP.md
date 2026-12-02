@@ -1,32 +1,32 @@
-# 저장소 지도
+# Repository map
 
-> 폴더별 역할과 주요 파일 위치. 모듈이 추가되면 한 줄씩 덧붙임.
+> Folder roles and key file locations. Add one line per new module.
 
-## 루트
+## Root
 
-| 경로 | 내용 |
+| Path | Contents |
 | --- | --- |
-| `project.godot` | Godot 프로젝트 설정. 메인 씬, 렌더러(Compatibility), GDScript 경고 |
-| `.godot-version` | 팀 공통 Godot 버전 |
-| `CLAUDE.md` | 에이전트 작업 규칙 |
-| `.claude/settings.json` | 에이전트 읽기 금지 경로, `.gd` 저장 후 자동 서식 훅 |
-| `.gutconfig.json`, `gdlintrc` | GUT 실행 설정, gdlint 설정 |
-| `.github/workflows/` | CI(`ci.yml`: GUT 전체 + 린트) |
-| `.mcp.json` | 프로젝트 공용 MCP 서버(노션) |
-| `.vscode/` | VS Code 연동 설정(권장 확장, 디버그 실행) |
+| `project.godot` | Godot project settings: main scene, renderer (Compatibility), GDScript warnings |
+| `.godot-version` | Team-wide Godot version |
+| `CLAUDE.md` | Agent working rules |
+| `.claude/settings.json` | Agent read-deny paths, auto-format hook after `.gd` writes |
+| `.gutconfig.json`, `gdlintrc` | GUT run config, gdlint config |
+| `.github/workflows/` | CI (`ci.yml`: full GUT run + lint + core check) |
+| `.mcp.json` | Shared project MCP servers (Notion) |
+| `.vscode/` | VS Code integration (recommended extensions, launch configs) |
 
-## 폴더
+## Folders
 
-| 경로 | 역할 | 주요 파일 |
+| Path | Role | Key files |
 | --- | --- | --- |
-| `core/` | 게임 로직(Node·시그널·시간 API 금지) | `core/rng/`(rng_stream, rng_service, rng_streams), `core/command/`(command_processor, command_context, game_command, game_event, event_bus, command_log, event_log) |
-| `app/` | app-foundation | `app/main.tscn`(메인 씬) |
-| `presentation/` | 연출·UI | — |
-| `data/` | 콘텐츠 데이터, 번역 표 | `data/localization/strings.csv`(app-foundation에서 추가) |
-| `assets/` | 최종 에셋(LFS). 에이전트 읽기 금지 | — |
-| `tests/unit/`, `tests/integration/` | 테스트 | `tests/unit/test_sanity.gd`(표본) |
-| `tools/` | PowerShell 스크립트 | `tools/test.ps1`, `tools/lint.ps1`, `tools/hooks/format-gd.ps1`, `tools/check-core.ps1`·`.sh`(core 금지 패턴 검사, 패턴은 `tools/core-forbidden.txt`) |
-| `addons/gut/` | GUT 9.7.1 테스트 도구(수정 금지, LFS 제외) | — |
-| `docs/` | 지도, 기획 요약, ADR | `docs/design-summary.md`, `docs/adr/` |
-| `docs/research/` | 조사 자료(참고용) | `docs/research/unique-systems-survey.md`(덱빌딩 고유 시스템 조사) |
-| `spec/` | 설계도·명세 | `spec/architecture.md`, `spec/capability-map.md`, `spec/m0-repo-setup.md` |
+| `core/` | Game logic (no Node/signals/time APIs) | `core/rng/` (rng_stream, rng_service, rng_streams), `core/command/` (command_processor, command_context, game_command, game_event, event_bus, command_log, event_log) |
+| `app/` | app-foundation | `app/main.tscn` (main scene) |
+| `presentation/` | Visuals and UI | — |
+| `data/` | Content data, string table | `data/localization/strings.csv` (added by app-foundation) |
+| `assets/` | Final assets (LFS). Agents must not read | — |
+| `tests/unit/`, `tests/integration/` | Tests | `tests/unit/test_sanity.gd` (sample) |
+| `tools/` | PowerShell scripts | `tools/test.ps1`, `tools/lint.ps1`, `tools/hooks/format-gd.ps1`, `tools/check-core.ps1` / `.sh` (core forbidden-pattern check; patterns in `tools/core-forbidden.txt`) |
+| `addons/gut/` | GUT 9.7.1 test framework (do not edit; excluded from LFS) | — |
+| `docs/` | Map, design summary (Korean), ADRs | `docs/design-summary.md`, `docs/adr/` |
+| `docs/research/` | Research notes (Korean, reference only) | `docs/research/unique-systems-survey.md` (deckbuilding unique-systems survey) |
+| `spec/` | Architecture and module specs | `spec/architecture.md`, `spec/capability-map.md`, `spec/m0-*.md` |

@@ -1,103 +1,103 @@
 # Spec: test-harness (M0-2)
 
-> 상태: 확정. 상위 문서: spec/architecture.md v0.2. 선행: repo-setup(완료).
+> Status: Done. Parent: spec/architecture.md v0.2. Requires: repo-setup (done).
 
-## 1. 목적
+## 1. Goal
 
-테스트를 한 줄 명령으로 돌리고, 모든 PR에서 같은 테스트와 린트가 자동으로 돌게 한다. 이후 모든 모듈은 이 장치 위에서 "구현 → 해당 테스트만 실행 → PR에서 전체 자동 검사" 순서로 작업한다.
+Run tests with one command, and run the same tests and lint automatically on every PR. Every later module works on top of this: implement → run only the relevant tests → full automatic check on the PR.
 
-## 2. 산출물
+## 2. Deliverables
 
-### 2.1 테스트 도구: GUT
+### 2.1 Test framework: GUT
 
-- GUT 9.7.1(Godot 4.x용 최신 안정판)을 `addons/gut/`에 그대로 포함해 커밋함. 저장소만 받으면 별도 설치 없이 테스트가 돌게 하기 위함.
-- 에디터 플러그인으로 활성화(`project.godot`의 `[editor_plugins]`). 에디터 하단 GUT 패널에서도 실행 가능.
-- `.gutconfig.json`: 테스트 폴더 `res://tests`, 하위 폴더 포함, 파일 접두사 `test_`, 실행 후 종료.
-- 애드온 코드는 GDScript 경고 대상에서 제외됨(Godot 기본 설정 `exclude_addons`). 프로젝트의 "타입 미지정 = 오류" 규칙이 GUT 코드에 걸리지 않음.
-- 사전 확인: Godot 4.7.2 헤드리스에서 GUT 9.7.1 실행, 통과 시 종료 코드 0, 실패 시 1, 파일 단위 실행 동작 확인함.
+- GUT 9.7.1 (latest stable for Godot 4.x) is vendored into `addons/gut/` and committed, so a clone runs tests with no extra install.
+- Enabled as an editor plugin (`[editor_plugins]` in `project.godot`); tests also run from the GUT panel in the editor.
+- `.gutconfig.json`: test dir `res://tests`, include subdirs, file prefix `test_`, exit after run.
+- Addon code is excluded from GDScript warnings (Godot's default `exclude_addons`), so the project's "untyped = error" rule does not hit GUT.
+- Verified beforehand: GUT 9.7.1 runs headless on Godot 4.7.2; exit code 0 on pass, 1 on fail; single-file runs work.
 
-### 2.2 테스트 규칙
+### 2.2 Test conventions
 
-- 위치: `tests/unit/`(모듈 단위, 노드 없이 core 로직 검사), `tests/integration/`(여러 모듈·씬 결합).
-- 파일명: `test_<모듈 ID의 밑줄형>.gd`(예: `test_rng.gd`). 함수명: `test_<검사 내용>`.
-- 모든 테스트 스크립트는 `extends GutTest`, 정적 타입.
-- 표본 테스트 `tests/unit/test_sanity.gd` 1개를 둠. 장치 자체가 동작하는지 확인용.
+- Location: `tests/unit/` (per module, core logic without nodes), `tests/integration/` (multiple modules or scenes together).
+- File name: `test_<module id with underscores>.gd` (e.g. `test_rng.gd`). Function name: `test_<what it checks>`.
+- Every test script `extends GutTest` and is statically typed.
+- One sample test, `tests/unit/test_sanity.gd`, checks that the harness itself works.
 
-### 2.3 로컬 명령: `tools/test.ps1`
+### 2.3 Local command: `tools/test.ps1`
 
-| 사용 | 동작 |
+| Usage | Runs |
 | --- | --- |
-| `tools/test.ps1` | 전체 테스트 |
-| `tools/test.ps1 -File tests/unit/test_rng.gd` | 파일 하나 |
-| `tools/test.ps1 -Dir tests/unit` | 폴더 하나 |
+| `tools/test.ps1` | All tests |
+| `tools/test.ps1 -File tests/unit/test_rng.gd` | One file |
+| `tools/test.ps1 -Dir tests/unit` | One folder |
 
-- Godot 경로는 환경 변수 `GODOT`(console exe). 없으면 설정 방법을 출력하고 종료.
-- `.godot/`가 없으면 먼저 `--headless --import`를 1회 실행(새 클론에서 클래스 캐시가 없어 실패하는 것을 막음).
-- 종료 코드는 GUT 결과를 그대로 전달(통과 0, 실패 1). 에이전트와 CI가 성공 여부를 출력 해석 없이 판단하게 하기 위함.
+- Godot path comes from the `GODOT` environment variable (console exe). If missing, print setup instructions and exit.
+- If `.godot/` is missing, run `--headless --import` once first (a fresh clone has no class cache and would fail otherwise).
+- Pass GUT's exit code through (0 pass, 1 fail), so agents and CI can judge success without parsing output.
 
-### 2.4 린트·포맷: gdtoolkit
+### 2.4 Lint and format: gdtoolkit
 
-- gdtoolkit 4.5.0(`gdformat`, `gdlint`). 팀 PC는 체크리스트대로 `pip install gdtoolkit`.
-- 설정 파일 `gdlintrc`: 기본 규칙 + 한 줄 최대 길이 120.
-- 대상: `core/`, `app/`, `presentation/`, `tests/`. `addons/`는 제외.
-- `tools/lint.ps1`: `gdformat --check`와 `gdlint` 실행. `-Fix`를 주면 `gdformat`으로 자동 정리.
+- gdtoolkit 4.5.0 (`gdformat`, `gdlint`). Team PCs install it with `pip install gdtoolkit` per the setup checklist.
+- `gdlintrc`: default rules + max line length 120.
+- Targets: `core/`, `app/`, `presentation/`, `tests/`. `addons/` excluded.
+- `tools/lint.ps1`: runs `gdformat --check` and `gdlint`. `-Fix` runs `gdformat` to rewrite files.
 
 ### 2.5 CI: `.github/workflows/ci.yml`
 
-- 실행 시점: 모든 PR, main 푸시.
-- 환경: Ubuntu. Godot 버전은 `.godot-version`에서 읽어 공식 릴리스를 내려받고 캐시함.
-- 체크아웃 시 LFS 파일을 받지 않음(`lfs: false`). 로직 테스트에는 에셋이 필요 없고, LFS 무료 대역폭(월 10GiB)을 아끼기 위함.
-- 단계: 체크아웃 → Godot 준비 → `--import` → GUT 전체 실행 → gdtoolkit 린트.
-- 결과는 PR 화면에 통과/실패로 표시됨.
+- Triggers: every PR, pushes to main.
+- Runs on Ubuntu. Reads the Godot version from `.godot-version`, downloads the official release, caches it.
+- Checkout does not fetch LFS (`lfs: false`). Logic tests need no assets, and this saves the free LFS bandwidth (10 GiB/month).
+- Steps: checkout → set up Godot → `--import` → full GUT run → gdtoolkit lint.
+- Result shows as pass/fail on the PR.
 
-### 2.6 Claude Code 자동 서식 훅
+### 2.6 Claude Code auto-format hook
 
-- `.claude/settings.json`에 PostToolUse 훅 추가: Claude Code가 `.gd` 파일을 만들거나 고친 직후 그 파일에만 `gdformat`을 실행함.
-- 훅 스크립트는 `tools/hooks/format-gd.ps1`. 입력으로 받은 파일 경로가 `.gd`가 아니거나 `addons/` 아래면 아무것도 하지 않음.
-- 서식만 정리하고 테스트는 걸지 않음(테스트를 훅에 걸면 수정마다 실행되어 토큰·시간 낭비).
-- gdtoolkit이 설치되지 않은 PC에서는 조용히 건너뜀(작업을 막지 않음).
+- PostToolUse hook in `.claude/settings.json`: right after Claude Code creates or edits a `.gd` file, run `gdformat` on that file only.
+- Hook script: `tools/hooks/format-gd.ps1`. Does nothing if the path is not `.gd` or is under `addons/`.
+- Formatting only, no tests (tests in a hook would run on every edit and waste tokens and time).
+- Silently skips on PCs without gdtoolkit (never blocks work).
 
-### 2.7 문서 반영
+### 2.7 Docs
 
-- `CLAUDE.md` 테스트 절에 실제 명령(`tools/test.ps1 -File ...`, `tools/lint.ps1`)을 채움.
-- `docs/MAP.md`에 `addons/gut/`, `tools/`, `.github/workflows/` 줄 추가.
+- Fill in the real commands (`tools/test.ps1 -File ...`, `tools/lint.ps1`) in the CLAUDE.md test section.
+- Add `addons/gut/`, `tools/`, `.github/workflows/` lines to `docs/MAP.md`.
 
-## 3. 완료 기준
+## 3. Completion criteria
 
-1. Windows에서 `tools/test.ps1` 실행 시 표본 테스트 통과, 종료 코드 0.
-2. 일부러 실패하는 테스트를 넣으면 종료 코드 1(확인 후 삭제).
-3. `tools/test.ps1 -File tests/unit/test_sanity.gd`가 그 파일만 실행.
-4. 새로 클론한 폴더(`.godot/` 없음)에서도 `tools/test.ps1`이 동작.
-5. `tools/lint.ps1`이 표본 테스트에서 통과.
-6. 이 작업의 PR에서 CI가 실행되어 통과로 표시됨.
-7. Claude Code가 서식이 어긋난 `.gd`를 저장하면 훅이 자동으로 정리함.
+1. `tools/test.ps1` on Windows passes the sample test with exit code 0.
+2. A deliberately failing test gives exit code 1 (delete it afterwards).
+3. `tools/test.ps1 -File tests/unit/test_sanity.gd` runs only that file.
+4. `tools/test.ps1` works in a fresh clone (no `.godot/`).
+5. `tools/lint.ps1` passes on the sample test.
+6. CI runs on this work's PR and shows pass.
+7. When Claude Code saves a misformatted `.gd`, the hook fixes it.
 
-## 4. 범위 밖
+## 4. Out of scope
 
-결정론 리플레이 해시 테스트(state-serialization에서 추가), 밸런스 시뮬레이션(M3), 커버리지 측정, Windows CI 러너.
+Determinism replay-hash test (added by state-serialization), balance simulation (M3), coverage, Windows CI runners.
 
-## 5. 작업 경계
+## 5. Boundaries
 
-- **항상:** 테스트 명령은 파일·폴더 지정형을 우선 사용.
-- **먼저 확인:** GUT 버전 변경, CI 단계 추가(빌드·배포 등).
-- **금지:** CI에서 LFS 파일 받기, 테스트를 Claude Code 훅에 거는 것(훅은 서식 정리까지만).
+- **Always:** prefer file- or folder-scoped test commands.
+- **Ask first:** changing the GUT version, adding CI steps (build, deploy, etc.).
+- **Never:** fetch LFS in CI; attach tests to Claude Code hooks (hooks format only).
 
-## 6. 작업 분할(예정)
+## 6. Work breakdown
 
-1. GUT 추가, `.gutconfig.json`, 표본 테스트
+1. Add GUT, `.gutconfig.json`, sample test
 2. `tools/test.ps1`, `tools/lint.ps1`, `gdlintrc`
-3. CI 워크플로
-4. 자동 서식 훅
-5. CLAUDE.md·MAP.md 반영, 완료 기준 확인(1~5, 7은 Windows 실기)
+3. CI workflow
+4. Auto-format hook
+5. Update CLAUDE.md and MAP.md; verify criteria (1–5 and 7 on a real Windows machine)
 
-## 7. 영향
+## 7. Impact
 
-- 이후 모든 모듈의 테스트가 이 도구와 명령 형식에 의존함. 도구를 바꾸려면 기존 테스트 전체를 옮겨야 하므로 지금 확정하는 것이 비용이 가장 작음.
-- CI가 생기면 "PR → CI 통과 → 병합" 규칙이 실제로 작동함. 다만 GitHub에서 main 직접 푸시를 막는 설정(브랜치 보호)이 없으면 CI를 건너뛰는 병합이 여전히 가능함(8절 4).
+- Every later module's tests depend on this framework and command format. Switching frameworks later means migrating all tests, so fixing it now is cheapest.
+- With CI in place, "PR → CI pass → merge" actually works. Without branch protection, a merge that skips CI would still be possible (decision 4).
 
-## 8. 결정 사항
+## 8. Decisions
 
-1. **GUT 추가:** 승인됨.
-2. **Claude Code 훅:** 이번 작업에 포함(2.6).
-3. **린트 강도:** 서식(`gdformat --check`)·규칙(`gdlint`) 위반은 CI 실패로 처리함.
-4. **브랜치 보호:** 적용. 이 작업의 PR에서 CI가 한 번 돈 뒤, 저장소 설정에서 main에 "PR 필수 + CI 통과 필수"를 걺(CI 검사 이름이 한 번 생겨야 필수 항목으로 고를 수 있음).
+1. **Add GUT:** approved.
+2. **Claude Code hook:** included in this work (2.6).
+3. **Lint strictness:** format (`gdformat --check`) and rule (`gdlint`) violations fail CI.
+4. **Branch protection:** applied. After CI ran once on this PR, main got "PR required + CI pass required" (a check name must exist once before it can be selected as required).
