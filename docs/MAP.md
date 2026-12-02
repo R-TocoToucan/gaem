@@ -19,7 +19,7 @@
 
 | 경로 | 역할 | 주요 파일 |
 | --- | --- | --- |
-| `core/` | 게임 로직(Node·시그널·시간 API 금지) | `core/rng/`(rng_stream, rng_service, rng_streams) |
+| `core/` | 게임 로직(Node·시그널·시간 API 금지) | `core/rng/`(rng_stream, rng_service, rng_streams), `core/command/`(command_processor, command_context, game_command, game_event, event_bus, command_log, event_log) |
 | `app/` | app-foundation | `app/main.tscn`(메인 씬) |
 | `presentation/` | 연출·UI | — |
 | `data/` | 콘텐츠 데이터, 번역 표 | `data/localization/strings.csv`(app-foundation에서 추가) |

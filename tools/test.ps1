@@ -20,10 +20,24 @@ if (-not $env:GODOT -or -not (Test-Path $env:GODOT)) {
 $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 try {
+    # Re-import when Godot's class cache is missing, older than a .gd file, or lacks a class_name.
+    # (A fresh clone, or a pull that added new classes, would otherwise fail with unknown class errors.)
     $cache = ".godot/global_script_class_cache.cfg"
-    if (-not (Test-Path $cache) -or -not (Select-String -Path $cache -Pattern "GutTest" -Quiet)) {
+    $needImport = -not (Test-Path $cache)
+    if (-not $needImport) {
+        $cacheTime = (Get-Item $cache).LastWriteTime
+        $cacheText = Get-Content $cache -Raw
+        $scripts = Get-ChildItem -Path core, app, presentation, tests, addons -Recurse -Filter *.gd -ErrorAction SilentlyContinue
+        foreach ($script in $scripts) {
+            $m = Select-String -Path $script.FullName -Pattern '^\s*class_name\s+(\w+)' | Select-Object -First 1
+            if ($m -and -not $cacheText.Contains('&"' + $m.Matches[0].Groups[1].Value + '"')) { $needImport = $true; break }
+            if ($script.LastWriteTime -gt $cacheTime) { $needImport = $true; break }
+        }
+    }
+    if ($needImport) {
         Write-Host "Class cache missing or stale; importing project once..."
         & $env:GODOT --headless --path . --import | Out-Null
+        if (Test-Path $cache) { (Get-Item $cache).LastWriteTime = Get-Date }
     }
 
     $gutArgs = @("--headless", "--path", ".", "-s", "res://addons/gut/gut_cmdln.gd", "-gexit")
