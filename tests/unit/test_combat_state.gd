@@ -86,9 +86,13 @@ func test_begin_draws_start_hand_for_every_ally_in_slot_order() -> void:
 		assert_eq(ally.deck.hand.size(), _rules.start_hand)
 		assert_eq(ally.deck.draw_pile.size(), _rules.deck_size - _rules.start_hand)
 	assert_eq(s.proc.event_log.at(0).type, EventTypes.COMBAT_STARTED)
-	assert_eq(s.proc.event_log.size(), 1 + 3 * _rules.start_hand)
-	assert_eq(s.proc.event_log.at(1).payload["slot"], 0)
-	assert_eq(s.proc.event_log.at(s.proc.event_log.size() - 1).payload["slot"], 2)
+	var drawn: Array[GameEvent] = []
+	for i: int in s.proc.event_log.size():
+		if s.proc.event_log.at(i).type == EventTypes.CARD_DRAWN:
+			drawn.append(s.proc.event_log.at(i))
+	assert_eq(drawn.size(), 3 * _rules.start_hand)
+	assert_eq(drawn[0].payload["slot"], 0)
+	assert_eq(drawn[drawn.size() - 1].payload["slot"], 2)
 
 
 func test_begin_twice_is_rejected() -> void:
@@ -121,7 +125,7 @@ func test_state_dict_round_trip() -> void:
 	var copy: CombatState = CombatState.new()
 	copy.load_dict(s.state.to_dict())
 	assert_eq(StateHash.of(copy.to_dict()), StateHash.of(s.state.to_dict()))
-	assert_true(copy.began)
+	assert_eq(copy.phase, CombatState.PHASE_ACTIONS)
 	assert_eq(copy.allies[2].deck.cards, s.state.allies[2].deck.cards)
 
 

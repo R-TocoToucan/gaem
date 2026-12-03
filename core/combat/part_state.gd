@@ -8,6 +8,11 @@ var max_hp: int = 0
 var shield: int = 0
 var speed_min: int = 0
 var speed_max: int = 0
+## This round's rolled speed.
+var speed: int = 0
+## Added to the next round's roll, then reset.
+var speed_mod_next_round: int = 0
+var acted: bool = false
 
 
 func to_dict() -> Dictionary:
@@ -18,6 +23,9 @@ func to_dict() -> Dictionary:
 		"shield": shield,
 		"speed_min": speed_min,
 		"speed_max": speed_max,
+		"speed": speed,
+		"speed_mod_next_round": speed_mod_next_round,
+		"acted": acted,
 	}
 
 
@@ -28,3 +36,6 @@ func load_dict(d: Dictionary) -> void:
 	shield = d["shield"]
 	speed_min = d["speed_min"]
 	speed_max = d["speed_max"]
+	speed = d["speed"]
+	speed_mod_next_round = d["speed_mod_next_round"]
+	acted = d["acted"]
