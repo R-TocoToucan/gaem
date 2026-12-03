@@ -1,6 +1,6 @@
 # Spec: debug-tools (M0-5)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2. Requires: command-event, state-serialization, rng (done). Last M0 module.
+> Status: Implemented. Parent: spec/architecture.md v0.2. Requires: command-event, state-serialization, rng (done). Last M0 module.
 
 ## 1. Goal
 

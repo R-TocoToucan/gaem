@@ -1,5 +1,5 @@
 class_name CounterGame
-extends RefCounted
+extends DebuggableSession
 ## Test-only game (state-serialization spec 2.6): real RngService + CommandProcessor and a few ints.
 
 const ADD: StringName = &"game.add"
@@ -10,9 +10,11 @@ var proc: CommandProcessor = CommandProcessor.new()
 var rng: RngService
 var total: int = 0
 var items: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8]
+var _seed: int = 0
 
 
 func _init(run_seed: int) -> void:
+	_seed = run_seed
 	rng = RngService.new(run_seed)
 	proc.register(ADD, _add)
 	proc.register(SHUFFLE, _shuffle)
@@ -53,9 +55,18 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	total = d["total"]
 	items.assign(d["items"])
+	_seed = d["rng"]["seed"]
 	rng.load_state(d["rng"])
 	proc.command_log.load_dict(d["commands"])
 	proc.event_log.load_array(d["events"])
+
+
+func run_seed() -> int:
+	return _seed
+
+
+func processor() -> CommandProcessor:
+	return proc
 
 
 func state_hash() -> String:

@@ -8,8 +8,16 @@ const PATHS: Dictionary[StringName, String] = {
 	GAME: "res://presentation/screens/game_placeholder.tscn",
 }
 
+const DEBUG_OVERLAY: String = "res://presentation/debug/debug_overlay.tscn"
+
 var _host: Node = null
 var _current: Node = null
+
+
+func _ready() -> void:
+	# Debug builds only; the overlay is a CanvasLayer, so it draws above whatever screen is current.
+	if OS.is_debug_build():
+		add_child(load(DEBUG_OVERLAY).instantiate())
 
 
 ## Sets the node screens are added under. Main calls this at startup.
