@@ -31,8 +31,9 @@ A unit is referred to by plain data so it can go in events and commands:
 
 ### 3.2 State additions (to M1a-1 classes)
 
+- `AllyState` energy starts at 0 (M1a-1); round start grants it.
 - `AllyState` and `PartState`: `speed: int` (this round's rolled value), `speed_mod_next_round: int` (added to next round's roll, then reset; set by effects in M1a-3), `acted: bool`.
-- `CombatState`: `phase: StringName` (`&"setup"`, `&"actions"`, `&"won"`, `&"lost"`), `timeline: Array[Dictionary]` (unit refs still to act, in order), `current: Dictionary` (the unit acting now, empty if none).
+- `CombatState`: `phase: StringName` (`&"setup"`, `&"actions"`, `&"won"`, `&"lost"`), replacing M1a-1's `began` flag (`setup` = not begun; `combat.begin` still rejects with `already_begun` outside `setup`), `timeline: Array[Dictionary]` (unit refs still to act, in order), `current: Dictionary` (the unit acting now, empty if none).
 - All included in `to_dict` / `load_dict`.
 
 ### 3.3 Order rules (`TurnOrder.sort`)
