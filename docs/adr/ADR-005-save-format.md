@@ -1,6 +1,6 @@
 # ADR-005: Save format, versioning, and state hashing
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-03
 - Related: spec/architecture.md section 1 principle 5, ADR-001, ADR-002, spec/m0-state-serialization.md, spec/m0-rng.md section 8
 
