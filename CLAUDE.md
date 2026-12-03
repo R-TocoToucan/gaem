@@ -39,7 +39,7 @@ Party-based (3 characters) deckbuilding roguelike. Godot 4.7.x (`.godot-version`
 
 - Write only what the spec or a test uses. No speculative options, hooks, or "for later" code; delete code your change leaves unused.
 - Reuse before writing: check `docs/MAP.md` for an existing helper. Never copy logic; move shared code to `core/common/`.
-- New file or class only for a separate responsibility. No one-function classes; no catch-all files (lint caps files at 400 lines, functions at 6 arguments).
+- New file or class only for a separate responsibility. No one-function classes; no catch-all files. Split by responsibility, not by line count.
 - Comments say why, not what. A one-line `##` doc only where the name is not enough. No new markdown files unless the task asks; report results in the PR, not in files.
 
 ## Tests
