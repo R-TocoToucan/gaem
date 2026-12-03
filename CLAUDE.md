@@ -35,6 +35,13 @@ Party-based (3 characters) deckbuilding roguelike. Godot 4.7.x (`.godot-version`
 - Ask first before adding an addon, changing LFS extensions, or changing the renderer.
 - If folder roles change, update `spec/m0-repo-setup.md`, this file, and `docs/MAP.md` together.
 
+## Code style
+
+- Write only what the spec or a test uses. No speculative options, hooks, or "for later" code; delete code your change leaves unused.
+- Reuse before writing: check `docs/MAP.md` for an existing helper. Never copy logic; move shared code to `core/common/`.
+- New file or class only for a separate responsibility. No one-function classes; no catch-all files (lint caps files at 400 lines, functions at 6 arguments).
+- Comments say why, not what. A one-line `##` doc only where the name is not enough. No new markdown files unless the task asks; report results in the PR, not in files.
+
 ## Tests
 
 - One file: `tools/test.ps1 -File tests/unit/test_x.gd`; folder: `-Dir tests/unit`; all: `tools/test.ps1`. Exit code 0 = pass.
