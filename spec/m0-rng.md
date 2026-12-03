@@ -98,4 +98,4 @@ Seed string display and input format (UI stage), presentation randomness, the sh
 
 ## 8. Follow-ups
 
-- **Preserving integers in saves:** Godot's JSON parses numbers as floats. Writing save data as JSON corrupts state values (64-bit integers) and fails type checks. state-serialization must choose an integer-preserving format (`var_to_str`/`str_to_var`, or integers stored as strings).
+- **Preserving integers in saves (resolved by ADR-005 / state-serialization: binary `var_to_bytes` format):** Godot's JSON parses numbers as floats. Writing save data as JSON corrupts state values (64-bit integers) and fails type checks. state-serialization must choose an integer-preserving format (`var_to_str`/`str_to_var`, or integers stored as strings).

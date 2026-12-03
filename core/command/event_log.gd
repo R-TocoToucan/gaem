@@ -23,3 +23,10 @@ func to_array() -> Array[Dictionary]:
 	for event: GameEvent in _events:
 		out.append(event.to_dict())
 	return out
+
+
+## Replaces the log with events from to_array() output.
+func load_array(arr: Array) -> void:
+	_events.clear()
+	for d: Dictionary in arr:
+		_events.append(GameEvent.from_dict(d))

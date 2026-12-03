@@ -29,3 +29,17 @@ func external_to_array() -> Array[Dictionary]:
 		if not _derived[i]:
 			out.append(_entries[i].duplicate(true))
 	return out
+
+
+## Everything needed to restore the log, derived flags included (plain data).
+func to_dict() -> Dictionary:
+	return {"entries": to_array(), "derived": _derived.duplicate()}
+
+
+func load_dict(d: Dictionary) -> void:
+	_entries.clear()
+	_derived.clear()
+	for entry: Dictionary in d["entries"]:
+		_entries.append(entry.duplicate(true))
+	for flag: bool in d["derived"]:
+		_derived.append(flag)

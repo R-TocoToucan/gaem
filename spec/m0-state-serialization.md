@@ -1,6 +1,6 @@
 # Spec: state-serialization (M0-4)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2. Requires: rng, data-defs, command-event (done). Rules: ADR-001, ADR-002, ADR-005.
+> Status: Implemented. Parent: spec/architecture.md v0.2. Requires: rng, data-defs, command-event (done). Rules: ADR-001, ADR-002, ADR-005.
 
 ## 1. Goal
 
