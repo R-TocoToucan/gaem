@@ -2,3 +2,5 @@ class_name CommandTypes
 extends RefCounted
 ## Command type names, format "area.action". Real game commands are added from M1a.
 ## (debug.echo / debug.fail live in the test code only.)
+
+const COMBAT_BEGIN: StringName = &"combat.begin"

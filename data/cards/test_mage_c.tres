@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+owner = &"character.test_mage"
+cost = 3
+rarity = &"common"
+id = &"card.test_mage_c"
