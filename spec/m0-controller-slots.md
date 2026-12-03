@@ -1,6 +1,6 @@
 # Spec: controller-slots (M0-4)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2. Requires: command-event (done). Rules: ADR-001.
+> Status: Implemented. Parent: spec/architecture.md v0.2. Requires: command-event (done). Rules: ADR-001.
 
 ## 1. Goal
 

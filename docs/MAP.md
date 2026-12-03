@@ -19,7 +19,7 @@
 
 | Path | Role | Key files |
 | --- | --- | --- |
-| `core/` | Game logic (no Node/signals/time APIs) | `core/rng/` (rng_stream, rng_service, rng_streams), `core/data/` (content_def, content_registry, `*_def`), `core/common/` (plain_data), `core/save/` (state_hash, save_codec, save_result, migrations, save_store), `core/command/` (command_processor, command_context, game_command, game_event, event_bus, command_log, event_log) |
+| `core/` | Game logic (no Node/signals/time APIs) | `core/rng/` (rng_stream, rng_service, rng_streams), `core/data/` (content_def, content_registry, `*_def`), `core/common/` (plain_data), `core/control/` (slot_table, controller_kinds, control_events, controller, local/ai/remote_controller, controller_hub), `core/save/` (state_hash, save_codec, save_result, migrations, save_store), `core/command/` (command_processor, command_context, game_command, game_event, event_bus, command_log, event_log) |
 | `app/` | App skeleton. Autoloads: `Loc` (`loc.gd`: string table, placeholders, Korean particles), `Settings` (`settings.gd`: `user://settings.cfg`), `Router` (`scene_router.gd`: screen swap) | `app/main.tscn` + `main.gd` (startup: load/apply settings, go to title), `input_actions.gd` (action-name constants), `audio_settings.gd`; `default_bus_layout.tres` at root (Master, Music, SFX, UI) |
 | `presentation/` | Visuals and UI | `presentation/screens/` (`title`, `game_placeholder`, `pause_overlay`), `presentation/theme/default_theme.tres` (project theme) |
 | `data/` | Content data (`.tres`, one folder per type), retired IDs, string table | `data/retired_ids.txt`, `data/localization/strings.csv` (columns `keys,ko,en`; imported to `strings.ko.translation`) |
