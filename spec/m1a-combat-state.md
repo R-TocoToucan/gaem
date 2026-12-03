@@ -1,6 +1,6 @@
 # Spec: combat-state + deck-cycle (M1a-1)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2 (L1). Requires: all of M0. Rules: ADR-001, ADR-002, ADR-005.
+> Status: Implemented. Parent: spec/architecture.md v0.2 (L1). Requires: all of M0. Rules: ADR-001, ADR-002, ADR-005.
 
 ## 1. Goal
 
