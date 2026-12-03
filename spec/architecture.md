@@ -135,7 +135,7 @@ Build only the skeleton. No visible options screen and no real translations.
 
 | Milestone | Goal (playable result) | Modules |
 |---|---|---|
-| M0 | Tests run; title ↔ empty game screen | All of L0 |
+| M0 | Tests run; title ↔ empty game screen (complete) | All of L0 |
 | M1a | One full combat with text and rectangles only | L1 modules marked M1a |
 | M1b | Combat with parts, attribute gauge, status effects, presentation, reward screen. 3 allies × 9 cards, 2 enemy types (one with 2 parts), 1 attribute | L1 modules marked M1b, reward (stand-in) |
 | M2 | One-act run (3 node sets + boss), mid-run save | All of L2 |
