@@ -4,3 +4,4 @@ extends RefCounted
 ## (debug.echo / debug.fail live in the test code only.)
 
 const COMBAT_BEGIN: StringName = &"combat.begin"
+const TURN_END: StringName = &"turn.end"

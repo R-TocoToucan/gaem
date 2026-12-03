@@ -1,6 +1,6 @@
 # Spec: turn-order (M1a-2)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2 (L1). Requires: M1a-1 combat-state + deck-cycle. Rules: ADR-001.
+> Status: Implemented. Parent: spec/architecture.md v0.2 (L1). Requires: M1a-1 combat-state + deck-cycle. Rules: ADR-001.
 
 ## 1. Goal
 

@@ -19,6 +19,7 @@ func _init(run_seed: int, p_registry: ContentRegistry, p_rules: CombatRules) -> 
 	rules = p_rules
 	rng = RngService.new(run_seed)
 	proc.register(CommandTypes.COMBAT_BEGIN, _begin)
+	proc.register(CommandTypes.TURN_END, _turn_end)
 
 
 ## Builds the state from content and shuffles every draw pile once (slot order, shuffle stream).
@@ -51,10 +52,10 @@ func load_dict(d: Dictionary) -> void:
 
 
 func _begin(_cmd: GameCommand, ctx: CommandContext) -> void:
-	if state.began:
+	if state.phase != CombatState.PHASE_SETUP:
 		ctx.reject(EventTypes.REASON_ALREADY_BEGUN)
 		return
-	state.began = true
+	state.phase = CombatState.PHASE_ACTIONS
 	var allies: Array[Dictionary] = []
 	for a: AllyState in state.allies:
 		allies.append({"slot": a.slot, "character": String(a.character), "hp": a.hp})
@@ -65,3 +66,18 @@ func _begin(_cmd: GameCommand, ctx: CommandContext) -> void:
 	var stream: RngStream = rng.stream(RngStreams.SHUFFLE)
 	for a: AllyState in state.allies:
 		DeckCycle.draw(a.deck, rules.start_hand, rules.hand_limit, stream, ctx, a.slot)
+	TurnOrder.start_round(self, ctx)
+	TurnOrder.advance(self, ctx)
+
+
+## Ends the current ally's action (cmd.slot must be that ally).
+func _turn_end(cmd: GameCommand, ctx: CommandContext) -> void:
+	if state.phase == CombatState.PHASE_WON or state.phase == CombatState.PHASE_LOST:
+		ctx.reject(EventTypes.REASON_COMBAT_OVER)
+		return
+	var unit: Dictionary = state.current
+	if unit.is_empty() or not UnitRef.is_ally(unit) or unit["slot"] != cmd.slot:
+		ctx.reject(EventTypes.REASON_NOT_YOUR_TURN)
+		return
+	TurnOrder.finish_turn(state, ctx)
+	TurnOrder.advance(self, ctx)

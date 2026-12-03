@@ -10,6 +10,11 @@ var shield: int = 0
 var energy: int = 0
 var speed_min: int = 0
 var speed_max: int = 0
+## This round's rolled speed.
+var speed: int = 0
+## Added to the next round's roll, then reset.
+var speed_mod_next_round: int = 0
+var acted: bool = false
 ## Extra draws granted by card effects; applies to the next round only.
 var draw_bonus_next_round: int = 0
 var deck: DeckState = DeckState.new()
@@ -25,6 +30,9 @@ func to_dict() -> Dictionary:
 		"energy": energy,
 		"speed_min": speed_min,
 		"speed_max": speed_max,
+		"speed": speed,
+		"speed_mod_next_round": speed_mod_next_round,
+		"acted": acted,
 		"draw_bonus_next_round": draw_bonus_next_round,
 		"deck": deck.to_dict(),
 	}
@@ -39,5 +47,8 @@ func load_dict(d: Dictionary) -> void:
 	energy = d["energy"]
 	speed_min = d["speed_min"]
 	speed_max = d["speed_max"]
+	speed = d["speed"]
+	speed_mod_next_round = d["speed_mod_next_round"]
+	acted = d["acted"]
 	draw_bonus_next_round = d["draw_bonus_next_round"]
 	deck.load_dict(d["deck"])
