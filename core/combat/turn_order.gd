@@ -32,7 +32,7 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 				p.speed = _roll(stream, p.speed_min, p.speed_max, p.speed_mod_next_round)
 				p.speed_mod_next_round = 0
 				units.append(UnitRef.enemy_part(e.index, i))
-	EnemyBrain.plan_round(session)
+	EnemyBrain.plan_round(session, ctx)
 	state.timeline = sort(state, units)
 	ctx.emit_event(
 		EventTypes.ROUND_STARTED, {"round": state.round, "timeline": state.timeline.duplicate(true)}
@@ -64,7 +64,9 @@ static func advance(session: CombatSession, ctx: CommandContext) -> void:
 		if UnitRef.is_ally(unit):
 			ctx.emit_event(ControlEvents.DECISION_NEEDED, {"slot": unit["slot"]})
 			return
-		EnemyBrain.act(session, unit)
+		EnemyBrain.act(session, unit, ctx)
+		if state.phase != CombatState.PHASE_ACTIONS:
+			return
 		finish_turn(state, ctx)
 
 
@@ -112,6 +114,8 @@ static func before(state: CombatState, a: Dictionary, b: Dictionary) -> bool:
 
 ## True (and the phase is set) when one side is out. Also called after a card play.
 static func check_end(state: CombatState, ctx: CommandContext) -> bool:
+	if state.phase == CombatState.PHASE_WON or state.phase == CombatState.PHASE_LOST:
+		return true
 	var enemies_up: bool = false
 	for e: EnemyState in state.enemies:
 		for p: PartState in e.parts:

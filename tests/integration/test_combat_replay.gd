@@ -8,7 +8,7 @@ func test_replay_of_several_rounds_gives_the_same_hash() -> void:
 	var reg: ContentRegistry = CombatFixture.registry()
 	var s: CombatSession = CombatFixture.session(reg)
 	CombatFixture.submit(s, CommandTypes.COMBAT_BEGIN)
-	while s.state.round <= ROUNDS:
+	while s.state.round <= ROUNDS and s.state.phase == CombatState.PHASE_ACTIONS:
 		_play_what_you_can(s)
 		CombatFixture.end_current_turn(s)
 	var out: Dictionary = ReplayFile.replay(

@@ -2,10 +2,10 @@ extends Node
 ## Autoload `Router`: swaps the current screen. Screens are children of a host node (Main).
 
 const TITLE: StringName = &"title"
-const GAME: StringName = &"game"
+const COMBAT: StringName = &"combat"
 const PATHS: Dictionary[StringName, String] = {
 	TITLE: "res://presentation/screens/title.tscn",
-	GAME: "res://presentation/screens/game_placeholder.tscn",
+	COMBAT: "res://presentation/combat/combat_screen.tscn",
 }
 
 const DEBUG_OVERLAY: String = "res://presentation/debug/debug_overlay.tscn"
@@ -18,6 +18,11 @@ func _ready() -> void:
 	# Debug builds only; the overlay is a CanvasLayer, so it draws above whatever screen is current.
 	if OS.is_debug_build():
 		add_child(load(DEBUG_OVERLAY).instantiate())
+
+
+## The debug console overlay, or null in release builds.
+func debug_overlay() -> Node:
+	return get_node_or_null("DebugOverlay")
 
 
 ## Sets the node screens are added under. Main calls this at startup.

@@ -35,6 +35,13 @@ func _part(id: StringName) -> PartDef:
 	p.max_hp = 5
 	p.speed_min = 1
 	p.speed_max = 2
+	var effect: EffectSpec = EffectSpec.new()
+	effect.op = &"damage"
+	effect.amount = 1
+	var action: EnemyActionSpec = EnemyActionSpec.new()
+	action.effects = [effect]
+	action.target_rule = &"random_ally"
+	p.actions = [action]
 	return p
 
 

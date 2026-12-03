@@ -18,7 +18,7 @@ static func check(session: CombatSession, cmd: GameCommand) -> StringName:
 	var card: CardDef = session.registry.get_def(ally.deck.cards[instance])
 	if ally.energy < card.cost:
 		return EventTypes.REASON_NOT_ENOUGH_ENERGY
-	if not _target_ok(state, card.target_kind, cmd.payload.get("target")):
+	if not is_valid_target(state, card.target_kind, cmd.payload.get("target")):
 		return EventTypes.REASON_BAD_TARGET
 	return &""
 
@@ -48,7 +48,8 @@ static func execute(session: CombatSession, cmd: GameCommand, ctx: CommandContex
 	TurnOrder.check_end(state, ctx)
 
 
-static func _target_ok(state: CombatState, kind: StringName, target: Variant) -> bool:
+## True if `target` is a legal choice for a card of `kind` (alive, in range, right side).
+static func is_valid_target(state: CombatState, kind: StringName, target: Variant) -> bool:
 	if typeof(target) != TYPE_DICTIONARY:
 		return kind == EffectTargets.KIND_NONE and target == null
 	var ref: Dictionary = target

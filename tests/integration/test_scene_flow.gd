@@ -28,12 +28,12 @@ func _assert_one_screen(screen_name: String) -> void:
 	assert_eq(_host.get_child(0).name, screen_name)
 
 
-func test_title_to_game_to_pause_to_title() -> void:
+func test_title_to_combat_to_pause_to_title() -> void:
 	_router.go_to(Router.TITLE)
 	await _assert_one_screen("Title")
 
-	_router.go_to(Router.GAME)
-	await _assert_one_screen("Game")
+	_router.go_to(Router.COMBAT)
+	await _assert_one_screen("Combat")
 
 	var pause: InputEventAction = InputEventAction.new()
 	pause.action = InputActions.PAUSE
@@ -50,7 +50,7 @@ func test_title_to_game_to_pause_to_title() -> void:
 
 
 func test_resume_closes_overlay_and_unpauses() -> void:
-	_router.go_to(Router.GAME)
+	_router.go_to(Router.COMBAT)
 	await _wait_frames(2)
 	var game: Node = _host.get_child(0)
 	var overlay: Node = game.PAUSE_OVERLAY.instantiate()
