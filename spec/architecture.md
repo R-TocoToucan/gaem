@@ -160,7 +160,7 @@ Build only the skeleton. No visible options screen and no real translations.
 | ADR-002 | Data format: .tres by default; when to add CSV conversion | M0 |
 | ADR-003 | Trigger processing order and chain termination (fixed by the trigger-pipeline spec) | Before M1a starts |
 | ADR-004 | Multiplayer sync model (lockstep / host relay) and network layer (Steam / ENet) | Before M1a ends (affects command format) |
-| ADR-005 | Save format and migration policy | Before M2 starts |
+| ADR-005 | Save format, migration policy, state hash | M0 (with state-serialization) |
 | ADR-006 | Swap-node record storage: own server / Steam leaderboard UGC attachments | M3 |
 
 ## 6. Open questions for design
