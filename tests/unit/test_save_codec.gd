@@ -109,12 +109,6 @@ func test_bad_envelope_shapes() -> void:
 		assert_false(r.ok, str(envelope))
 
 
-func test_debug_json_is_readable_and_survives_bad_input() -> void:
-	var json: String = SaveCodec.to_debug_json(SaveCodec.encode("run", 2, {"a": 1}))
-	assert_string_contains(json, '"kind": "run"')
-	assert_string_contains(SaveCodec.to_debug_json(PackedByteArray()), "truncated")
-
-
 func _with_header(body: PackedByteArray) -> PackedByteArray:
 	var bytes: PackedByteArray = SaveCodec.encode("k", 1, {}).slice(0, SaveCodec.HEADER_SIZE)
 	bytes.append_array(body)

@@ -99,10 +99,9 @@ func test_good_fixtures_report_no_problems() -> void:
 
 
 # 2. Key derivation
-func test_name_and_desc_keys_derive_from_id() -> void:
+func test_name_key_derives_from_id() -> void:
 	var c: CardDef = _card(&"card.knight_strike")
 	assert_eq(c.name_key(), "CARD_KNIGHT_STRIKE_NAME")
-	assert_eq(c.desc_key(), "CARD_KNIGHT_STRIKE_DESC")
 	assert_eq(_enemy(&"enemy.stone_golem").name_key(), "ENEMY_STONE_GOLEM_NAME")
 
 

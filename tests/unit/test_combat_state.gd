@@ -12,7 +12,7 @@ func before_all() -> void:
 
 
 func _party(slots: Array[int]) -> Array[Dictionary]:
-	return CombatFixture.party(slots)
+	return TestEncounter.party(_registry, slots)
 
 
 func _session(slots: Array[int] = [0, 1, 2]) -> CombatSession:

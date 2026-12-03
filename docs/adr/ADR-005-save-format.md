@@ -25,7 +25,7 @@ Every saveable piece of core state converts to and from plain data: `int`, `bool
 - Binary: a fixed header followed by `var_to_bytes` of a plain-data envelope.
 - Header: 4-byte magic `GAEM`, then the format version of the header itself (int). The envelope holds `kind` (e.g. `"run"`), `version` (int, per kind), `game_version` (string, informational), and `data`.
 - Loading uses `bytes_to_var` only (never the `_with_objects` variants), then checks the result is plain data before use.
-- Saves are not meant to be human-readable. A debug export to JSON exists for inspection only and is never read back.
+- Saves are not meant to be human-readable.
 
 ### 3. Writing safely
 
@@ -46,6 +46,6 @@ Write to `<name>.tmp`, then replace the real file; keep the previous file as `<n
 
 ## Consequences
 
-- Exact integer round trips and safety against crafted files, at the cost of saves that cannot be opened in a text editor (the debug export covers inspection).
+- Exact integer round trips and safety against crafted files, at the cost of saves that cannot be opened in a text editor.
 - Every saveable class needs `to_dict` / `from_dict`. The command and RNG modules already follow this shape.
 - Migration code accumulates per version; it is the price of never breaking old saves.

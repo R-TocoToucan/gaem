@@ -32,10 +32,6 @@ static func is_op(op: StringName) -> bool:
 	return OPS.has(op)
 
 
-func has_op(op: StringName) -> bool:
-	return _ops.has(op)
-
-
 ## Applies one op to one target (the caller already skipped down targets).
 func apply(
 	op: StringName,

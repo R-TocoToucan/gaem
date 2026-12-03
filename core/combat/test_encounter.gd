@@ -13,17 +13,23 @@ const ENEMIES: Array[StringName] = [&"enemy.test_grunt", &"enemy.test_brute"]
 static func create_session(run_seed: int, registry: ContentRegistry) -> CombatSession:
 	var rules: CombatRules = registry.get_def(&"rules.combat")
 	var session: CombatSession = CombatSession.new(run_seed, registry, rules)
-	var party: Array[Dictionary] = []
+	var slots: Array[int] = []
 	for slot: int in CHARACTERS.size():
-		party.append(
-			{
-				"slot": slot,
-				"character": CHARACTERS[slot],
-				"deck": _deck(registry, CHARACTERS[slot], rules.deck_size)
-			}
-		)
-	session.setup(party, ENEMIES)
+		slots.append(slot)
+	session.setup(party(registry, slots), ENEMIES)
 	return session
+
+
+## One party member per slot; characters cycle by position.
+static func party(registry: ContentRegistry, slots: Array[int]) -> Array[Dictionary]:
+	var size: int = (registry.get_def(&"rules.combat") as CombatRules).deck_size
+	var out: Array[Dictionary] = []
+	for i: int in slots.size():
+		var character: StringName = CHARACTERS[i % CHARACTERS.size()]
+		out.append(
+			{"slot": slots[i], "character": character, "deck": _deck(registry, character, size)}
+		)
+	return out
 
 
 static func _deck(registry: ContentRegistry, character: StringName, size: int) -> Array[StringName]:
