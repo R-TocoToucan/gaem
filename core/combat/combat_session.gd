@@ -10,6 +10,7 @@ var rules: CombatRules
 var registry: ContentRegistry
 var rng: RngService
 var proc: CommandProcessor = CommandProcessor.new()
+var pipeline: TriggerPipeline = TriggerPipeline.new()
 var _seed: int = 0
 
 
@@ -20,6 +21,7 @@ func _init(run_seed: int, p_registry: ContentRegistry, p_rules: CombatRules) -> 
 	rng = RngService.new(run_seed)
 	proc.register(CommandTypes.COMBAT_BEGIN, _begin)
 	proc.register(CommandTypes.TURN_END, _turn_end)
+	proc.register(CommandTypes.CARD_PLAY, _card_play)
 
 
 ## Builds the state from content and shuffles every draw pile once (slot order, shuffle stream).
@@ -81,3 +83,11 @@ func _turn_end(cmd: GameCommand, ctx: CommandContext) -> void:
 		return
 	TurnOrder.finish_turn(state, ctx)
 	TurnOrder.advance(self, ctx)
+
+
+func _card_play(cmd: GameCommand, ctx: CommandContext) -> void:
+	var reason: StringName = CardPlay.check(self, cmd)
+	if reason != &"":
+		ctx.reject(reason)
+		return
+	CardPlay.execute(self, cmd, ctx)

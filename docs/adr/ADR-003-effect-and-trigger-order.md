@@ -1,6 +1,6 @@
 # ADR-003: Effect and trigger processing order
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-03
 - Related: spec/architecture.md (trigger-pipeline, before M1a-3), ADR-001, spec/m1a-cards.md
 

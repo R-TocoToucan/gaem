@@ -1,6 +1,6 @@
 # Spec: effects, triggers, card play (M1a-3)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2 (effect-library, trigger-pipeline, card-resolution). Requires: M1a-2 turn-order. Rules: ADR-001, ADR-002, ADR-003.
+> Status: Implemented. Parent: spec/architecture.md v0.2 (effect-library, trigger-pipeline, card-resolution). Requires: M1a-2 turn-order. Rules: ADR-001, ADR-002, ADR-003.
 
 ## 1. Goal
 
