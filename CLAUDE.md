@@ -40,6 +40,7 @@ Party-based (3 characters) deckbuilding roguelike. Godot 4.7.x (`.godot-version`
 - Lint and format: `tools/lint.ps1` (`-Fix` to auto-format). Requires the `GODOT` environment variable.
 - While editing, run only the tests for the module you touched. Run the full suite once when done.
 - Do not rerun the same tests without a reason.
+- How much to test: foundation and determinism (core base, saves, replay) → thorough. Gameplay rules whose design is still open (combat, card effects) → 1–2 happy-path tests until the design is fixed. UI layout and visuals → no tests; check by running. Balance numbers → never tested (they are data).
 
 ## Commits
 
