@@ -1,2 +1,11 @@
 # Retired content IDs, one per line. A retired ID is never reused (ADR-002).
 # Add an ID here when its content is deleted. Text after # is a comment.
+card.test_knight_a
+card.test_knight_b
+card.test_knight_c
+card.test_mage_a
+card.test_mage_b
+card.test_mage_c
+card.test_rogue_a
+card.test_rogue_b
+card.test_rogue_c

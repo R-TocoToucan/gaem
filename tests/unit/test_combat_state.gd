@@ -1,10 +1,6 @@
 extends GutTest
 
 const SEED: int = 4242
-const CHARACTERS: Array[StringName] = [
-	&"character.test_knight", &"character.test_mage", &"character.test_rogue"
-]
-
 var _registry: ContentRegistry
 var _rules: CombatRules
 
@@ -16,17 +12,7 @@ func before_all() -> void:
 
 
 func _party(slots: Array[int]) -> Array[Dictionary]:
-	var party: Array[Dictionary] = []
-	for i: int in slots.size():
-		var base: String = String(CHARACTERS[i % CHARACTERS.size()]).trim_prefix("character.")
-		var deck: Array[StringName] = []
-		for card: String in ["a", "b", "c"]:
-			for copy: int in 3:
-				deck.append(StringName("card.%s_%s" % [base, card]))
-		party.append(
-			{"slot": slots[i], "character": CHARACTERS[i % CHARACTERS.size()], "deck": deck}
-		)
-	return party
+	return CombatFixture.party(slots)
 
 
 func _session(slots: Array[int] = [0, 1, 2]) -> CombatSession:

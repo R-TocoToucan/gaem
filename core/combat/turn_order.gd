@@ -6,7 +6,7 @@ extends RefCounted
 ## Highest speed first; ties: allies before enemies, allies by slot, enemy parts by enemy then part.
 static func sort(state: CombatState, units: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = units.duplicate(true)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _before(state, a, b))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return before(state, a, b))
 	return out
 
 
@@ -50,7 +50,7 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 static func advance(session: CombatSession, ctx: CommandContext) -> void:
 	var state: CombatState = session.state
 	while true:
-		if _check_end(state, ctx):
+		if check_end(state, ctx):
 			return
 		if state.timeline.is_empty():
 			_end_round(state, ctx)
@@ -94,7 +94,8 @@ static func _roll(stream: RngStream, low: int, high: int, mod: int) -> int:
 	return maxi(0, stream.range_int(low, high) + mod)
 
 
-static func _before(state: CombatState, a: Dictionary, b: Dictionary) -> bool:
+## Strict order of two units (the rules of sort).
+static func before(state: CombatState, a: Dictionary, b: Dictionary) -> bool:
 	var speed_a: int = UnitRef.speed(state, a)
 	var speed_b: int = UnitRef.speed(state, b)
 	if speed_a != speed_b:
@@ -109,8 +110,8 @@ static func _before(state: CombatState, a: Dictionary, b: Dictionary) -> bool:
 	return a["part"] < b["part"]
 
 
-## True (and the phase is set) when one side is out.
-static func _check_end(state: CombatState, ctx: CommandContext) -> bool:
+## True (and the phase is set) when one side is out. Also called after a card play.
+static func check_end(state: CombatState, ctx: CommandContext) -> bool:
 	var enemies_up: bool = false
 	for e: EnemyState in state.enemies:
 		for p: PartState in e.parts:

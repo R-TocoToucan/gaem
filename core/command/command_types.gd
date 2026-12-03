@@ -5,3 +5,4 @@ extends RefCounted
 
 const COMBAT_BEGIN: StringName = &"combat.begin"
 const TURN_END: StringName = &"turn.end"
+const CARD_PLAY: StringName = &"card.play"

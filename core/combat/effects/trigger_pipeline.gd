@@ -1,0 +1,71 @@
+class_name TriggerPipeline
+extends RefCounted
+## One FIFO effect queue per command, breadth-first reactions, 200-effect cap (ADR-003).
+
+const MAX_EFFECTS: int = 200
+
+var library: EffectLibrary = EffectLibrary.new()
+
+var _triggers: Array[Trigger] = []
+var _next_id: int = 1
+
+
+func register(trigger: Trigger) -> void:
+	trigger.id = _next_id
+	_next_id += 1
+	_triggers.append(trigger)
+
+
+func unregister(id: int) -> void:
+	for i: int in _triggers.size():
+		if _triggers[i].id == id:
+			_triggers.remove_at(i)
+			return
+
+
+## Runs `initial` and every reaction to it. Effects never reject: they apply or skip.
+func run(session: CombatSession, initial: Array[QueuedEffect], ctx: CommandContext) -> void:
+	var queue: Array[QueuedEffect] = initial.duplicate()
+	var executed: int = 0
+	while not queue.is_empty():
+		if executed >= MAX_EFFECTS:
+			ctx.emit_event(EventTypes.CHAIN_CAPPED, {"count": executed})
+			return
+		var queued: QueuedEffect = queue.pop_front()
+		executed += 1
+		var results: Array[Dictionary] = []
+		for target: Dictionary in queued.targets:
+			if UnitRef.is_down(session.state, target):
+				continue
+			results.append_array(
+				library.apply(
+					queued.spec.op, session, queued.source, target, queued.spec.amount, ctx
+				)
+			)
+		queue.append_array(_reactions(session.state, results))
+
+
+## Reactions to `results`: priority (high first), then unit order, then registration order.
+func _reactions(state: CombatState, results: Array[Dictionary]) -> Array[QueuedEffect]:
+	var hits: Array[Dictionary] = []
+	for i: int in results.size():
+		for trigger: Trigger in _triggers:
+			if trigger.listens_to == results[i]["type"]:
+				hits.append({"trigger": trigger, "event": results[i], "index": i})
+	hits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _hit_before(state, a, b))
+	var out: Array[QueuedEffect] = []
+	for hit: Dictionary in hits:
+		out.append_array(hit["trigger"].react(hit["event"]))
+	return out
+
+
+func _hit_before(state: CombatState, a: Dictionary, b: Dictionary) -> bool:
+	var ta: Trigger = a["trigger"]
+	var tb: Trigger = b["trigger"]
+	if ta.priority != tb.priority:
+		return ta.priority > tb.priority
+	if ta.source != tb.source:
+		return TurnOrder.before(state, ta.source, tb.source)
+	if ta.id != tb.id:
+		return ta.id < tb.id
+	return a["index"] < b["index"]

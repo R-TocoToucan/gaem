@@ -10,6 +10,9 @@ extends ContentDef
 @export var keywords: Array[StringName] = []
 ## ID of an attribute (attribute.*), or empty for none.
 @export var attribute: StringName = &""
+## What the player picks when playing: none, ally, or enemy (an enemy part).
+@export var target_kind: StringName = &"none"
+@export var effects: Array[EffectSpec] = []
 
 
 func type_prefix() -> StringName:
@@ -34,4 +37,18 @@ func validate(registry: ContentRegistry) -> Array[String]:
 	for keyword: StringName in keywords:
 		if not ContentDef.is_token(String(keyword)):
 			problems.append("keyword '%s' must match [a-z0-9_]+" % keyword)
+	if not EffectTargets.KINDS.has(target_kind):
+		problems.append("target_kind '%s' must be none, ally, or enemy" % target_kind)
+	for spec: EffectSpec in effects:
+		if spec == null:
+			problems.append("effects contains an empty entry")
+			continue
+		if not EffectLibrary.is_op(spec.op):
+			problems.append("effect op '%s' is unknown" % spec.op)
+		if spec.amount < 0:
+			problems.append("effect amount must be >= 0 (is %d)" % spec.amount)
+		if not EffectTargets.ALL.has(spec.target):
+			problems.append("effect target '%s' is unknown" % spec.target)
+		elif spec.target == EffectTargets.CHOSEN and target_kind == EffectTargets.KIND_NONE:
+			problems.append("a 'chosen' effect needs target_kind ally or enemy")
 	return problems
