@@ -1,6 +1,7 @@
 # Godot
 .godot/
 builds/
+logs/
 *.tmp
 
 # Godot 4 keeps .import files and export_presets.cfg in version control.

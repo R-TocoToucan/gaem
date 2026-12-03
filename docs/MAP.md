@@ -25,7 +25,7 @@
 | `data/` | Content data (`.tres`, one folder per type), retired IDs, string table | `data/retired_ids.txt`, `data/localization/strings.csv` (columns `keys,ko,en`; imported to `strings.ko.translation`) |
 | `assets/` | Final assets (LFS). Agents must not read | — |
 | `tests/unit/`, `tests/integration/` | Tests | `tests/unit/test_sanity.gd` (sample); `tests/fixtures/data/` holds content fixtures (never put fixtures in `data/`); `tests/support/counter_game.gd` is the test game for `tests/integration/test_determinism.gd` |
-| `tools/` | PowerShell scripts | `tools/test.ps1`, `tools/lint.ps1`, `tools/hooks/format-gd.ps1`, `tools/check-core.ps1` / `.sh` (core forbidden-pattern check; patterns in `tools/core-forbidden.txt`) |
+| `tools/` | PowerShell scripts | `tools/test.ps1` (short output; full log in `logs/test.log`, gitignored), `tools/lint.ps1`, `tools/hooks/format-gd.ps1`, `tools/check-core.ps1` / `.sh` (core forbidden-pattern check; patterns in `tools/core-forbidden.txt`) |
 | `addons/gut/` | GUT 9.7.1 test framework (do not edit; excluded from LFS) | — |
 | `docs/` | Map, design summary (Korean), ADRs | `docs/design-summary.md`, `docs/adr/` |
 | `docs/research/` | Research notes (Korean, reference only) | `docs/research/unique-systems-survey.md` (deckbuilding unique-systems survey) |

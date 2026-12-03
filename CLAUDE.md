@@ -30,9 +30,17 @@ Party-based (3 characters) deckbuilding roguelike. Godot 4.7.x (`.godot-version`
 
 ## Scope
 
+- Work as a single agent. No subagents for searches, small edits, or short analysis; only for large, independent tasks.
 - Change only the files the task names. Ask first if you need to touch anything else.
 - Ask first before adding an addon, changing LFS extensions, or changing the renderer.
 - If folder roles change, update `spec/m0-repo-setup.md`, this file, and `docs/MAP.md` together.
+
+## Code style
+
+- Write only what the spec or a test uses. No speculative options, hooks, or "for later" code; delete code your change leaves unused.
+- Reuse before writing: check `docs/MAP.md` for an existing helper. Never copy logic; move shared code to `core/common/`.
+- New file or class only for a separate responsibility. No one-function classes; no catch-all files. Split by responsibility, not by line count.
+- Comments say why, not what. A one-line `##` doc only where the name is not enough. No new markdown files unless the task asks; report results in the PR, not in files.
 
 ## Tests
 
@@ -40,6 +48,7 @@ Party-based (3 characters) deckbuilding roguelike. Godot 4.7.x (`.godot-version`
 - Lint and format: `tools/lint.ps1` (`-Fix` to auto-format). Requires the `GODOT` environment variable.
 - While editing, run only the tests for the module you touched. Run the full suite once when done.
 - Do not rerun the same tests without a reason.
+- Never paste whole test or build logs. `tools/test.ps1` prints only the failure summary; if that is not enough, search `logs/test.log` for the failing test and read only around it.
 - How much to test: foundation and determinism (core base, saves, replay) → thorough. Gameplay rules whose design is still open (combat, card effects) → 1–2 happy-path tests until the design is fixed. UI layout and visuals → no tests; check by running. Balance numbers → never tested (they are data).
 
 ## Commits

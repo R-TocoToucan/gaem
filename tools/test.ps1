@@ -2,10 +2,14 @@
 #   tools/test.ps1                                  all tests
 #   tools/test.ps1 -File tests/unit/test_rng.gd     one file
 #   tools/test.ps1 -Dir tests/unit                  one folder
+#   add -Full to print the whole GUT output
 # Exit code is GUT's (0 pass, 1 fail).
+# Output is kept short to save agent tokens: one line on success, the failure summary on failure.
+# The full output is always written to logs/test.log.
 param(
     [string]$File = "",
-    [string]$Dir = ""
+    [string]$Dir = "",
+    [switch]$Full
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,7 +44,7 @@ try {
         if (Test-Path $cache) { (Get-Item $cache).LastWriteTime = Get-Date }
     }
 
-    $gutArgs = @("--headless", "--path", ".", "-s", "res://addons/gut/gut_cmdln.gd", "-gexit")
+    $gutArgs = @("--headless", "--path", ".", "-s", "res://addons/gut/gut_cmdln.gd", "-gexit", "-gdisable_colors")
     if ($File -or $Dir) {
         # Skip .gutconfig.json so only the requested target runs.
         $gutArgs += "-gconfig="
@@ -52,8 +56,37 @@ try {
         $gutArgs += "-ginclude_subdirs"
     }
 
-    & $env:GODOT @gutArgs
-    exit $LASTEXITCODE
+    New-Item -ItemType Directory -Force -Path logs | Out-Null
+    $log = "logs/test.log"
+    # Godot writes UTF-8 and uses stderr for engine errors. Read it as UTF-8, and do not let
+    # PowerShell 5.1 turn stderr lines into terminating errors.
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $ErrorActionPreference = "Continue"
+    $lines = @(& $env:GODOT @gutArgs 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    [System.IO.File]::WriteAllLines((Join-Path $root $log), [string[]]$lines)
+
+    if ($Full) {
+        $lines | ForEach-Object { Write-Host $_ }
+    } elseif ($code -eq 0) {
+        $total = ($lines | Select-String -Pattern '^Tests\s+(\d+)' | Select-Object -Last 1)
+        $count = if ($total) { $total.Matches[0].Groups[1].Value } else { "?" }
+        Write-Host "PASS: $count tests (full output: $log)"
+    } else {
+        $start = -1
+        for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '= Run Summary') { $start = $i } }
+        if ($start -ge 0) {
+            $lines[$start..($lines.Count - 1)] | Where-Object { $_.Trim() -ne "" } | ForEach-Object { Write-Host $_ }
+        } else {
+            # No summary (e.g. a parse error stopped GUT): show the error lines and the tail.
+            $lines | Select-String -Pattern 'Parse Error|SCRIPT ERROR|^ERROR' | Select-Object -First 20 | ForEach-Object { Write-Host $_.Line }
+            Write-Host "--- last lines ---"
+            $lines | Select-Object -Last 15 | ForEach-Object { Write-Host $_ }
+        }
+        Write-Host "FAIL (exit $code). Full output: $log"
+    }
+    exit $code
 } finally {
     Pop-Location
 }
