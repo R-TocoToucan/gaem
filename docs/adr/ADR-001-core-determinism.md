@@ -37,6 +37,7 @@ Every script under `core/`. `app/` and `presentation/` are exempt (they may use 
 
 - Where iteration order affects results, use only `Array` or insertion-ordered `Dictionary`. When sorting is needed, sort by fixed ID.
 - Every sort specifies its tie-breakers (for example: speed → ally first → slot number).
+- Never sort `StringName` values directly: their `<` compares internal pointers, not text, so the order changes between runs. Convert to `String` (or sort by an integer key) first.
 
 ### 5. Enforcement
 

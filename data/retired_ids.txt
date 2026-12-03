@@ -1,0 +1,2 @@
+# Retired content IDs, one per line. A retired ID is never reused (ADR-002).
+# Add an ID here when its content is deleted. Text after # is a comment.

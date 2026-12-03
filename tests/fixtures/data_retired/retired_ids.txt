@@ -1,0 +1,3 @@
+# fixture retired list
+card.old_strike  # removed long ago
+

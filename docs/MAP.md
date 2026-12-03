@@ -19,12 +19,12 @@
 
 | Path | Role | Key files |
 | --- | --- | --- |
-| `core/` | Game logic (no Node/signals/time APIs) | `core/rng/` (rng_stream, rng_service, rng_streams), `core/command/` (command_processor, command_context, game_command, game_event, event_bus, command_log, event_log) |
+| `core/` | Game logic (no Node/signals/time APIs) | `core/rng/` (rng_stream, rng_service, rng_streams), `core/data/` (content_def, content_registry, `*_def`), `core/command/` (command_processor, command_context, game_command, game_event, event_bus, command_log, event_log) |
 | `app/` | app-foundation | `app/main.tscn` (main scene) |
 | `presentation/` | Visuals and UI | — |
-| `data/` | Content data, string table | `data/localization/strings.csv` (added by app-foundation) |
+| `data/` | Content data (`.tres`, one folder per type), retired IDs, string table | `data/retired_ids.txt`, `data/localization/strings.csv` (added by app-foundation) |
 | `assets/` | Final assets (LFS). Agents must not read | — |
-| `tests/unit/`, `tests/integration/` | Tests | `tests/unit/test_sanity.gd` (sample) |
+| `tests/unit/`, `tests/integration/` | Tests | `tests/unit/test_sanity.gd` (sample); `tests/fixtures/data/` holds content fixtures (never put fixtures in `data/`) |
 | `tools/` | PowerShell scripts | `tools/test.ps1`, `tools/lint.ps1`, `tools/hooks/format-gd.ps1`, `tools/check-core.ps1` / `.sh` (core forbidden-pattern check; patterns in `tools/core-forbidden.txt`) |
 | `addons/gut/` | GUT 9.7.1 test framework (do not edit; excluded from LFS) | — |
 | `docs/` | Map, design summary (Korean), ADRs | `docs/design-summary.md`, `docs/adr/` |

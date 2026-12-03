@@ -1,6 +1,6 @@
 # Spec: data-defs (M0-3)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2. Requires: test-harness (done). Rules: docs/adr/ADR-001-core-determinism.md, docs/adr/ADR-002-content-data-format.md.
+> Status: Implemented, awaiting PR review. Parent: spec/architecture.md v0.2. Requires: test-harness (done). Rules: docs/adr/ADR-001-core-determinism.md, docs/adr/ADR-002-content-data-format.md.
 
 ## 1. Goal
 
