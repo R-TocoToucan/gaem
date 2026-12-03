@@ -2,12 +2,26 @@
 
 [ext_resource type="Script" path="res://core/data/enemy_def.gd" id="1"]
 [ext_resource type="Script" path="res://core/data/part_def.gd" id="2"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="3"]
+[ext_resource type="Script" path="res://core/combat/enemy_action_spec.gd" id="4"]
+
+[sub_resource type="Resource" id="Effect_hit"]
+script = ExtResource("3")
+op = &"damage"
+amount = 3
+target = &""
+
+[sub_resource type="Resource" id="Action_hit"]
+script = ExtResource("4")
+effects = Array[ExtResource("3")]([SubResource("Effect_hit")])
+target_rule = &"random_ally"
 
 [sub_resource type="Resource" id="Resource_body"]
 script = ExtResource("2")
 max_hp = 30
 speed_min = 1
 speed_max = 3
+actions = Array[ExtResource("4")]([SubResource("Action_hit")])
 id = &"part.body"
 
 [sub_resource type="Resource" id="Resource_arm"]
@@ -15,6 +29,7 @@ script = ExtResource("2")
 max_hp = 12
 speed_min = 2
 speed_max = 4
+actions = Array[ExtResource("4")]([SubResource("Action_hit")])
 id = &"part.arm"
 
 [resource]

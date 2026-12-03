@@ -1,6 +1,6 @@
 # Spec: enemy actions + combat UI (M1a-4)
 
-> Status: Draft, awaiting review. Parent: spec/architecture.md v0.2 (enemy-ai, combat-ui). Requires: M1a-3 cards. Rules: ADR-001, ADR-002, ADR-003. Last M1a step.
+> Status: Implemented. Parent: spec/architecture.md v0.2 (enemy-ai, combat-ui). Requires: M1a-3 cards. Rules: ADR-001, ADR-002, ADR-003. Last M1a step.
 
 ## 1. Goal
 

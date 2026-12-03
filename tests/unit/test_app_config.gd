@@ -1,6 +1,6 @@
 extends GutTest
 
-const SCREENS_DIR: String = "res://presentation/screens"
+const SCREEN_DIRS: Array[String] = ["res://presentation/screens", "res://presentation/combat"]
 const STRINGS_CSV: String = "res://data/localization/strings.csv"
 const BUSES: Array[String] = ["Master", "Music", "SFX", "UI"]
 
@@ -36,18 +36,46 @@ func test_percent_to_db() -> void:
 func test_screen_text_keys_exist_in_string_table() -> void:
 	var keys: Dictionary[String, bool] = _csv_keys()
 	var found: int = 0
-	var dir: DirAccess = DirAccess.open(SCREENS_DIR)
-	for file_name: String in dir.get_files():
-		if not file_name.ends_with(".tscn"):
-			continue
-		for line: String in FileAccess.get_file_as_string(SCREENS_DIR.path_join(file_name)).split(
-			"\n"
-		):
-			if line.begins_with('text = "'):
-				var key: String = line.trim_prefix('text = "').trim_suffix('"')
-				found += 1
-				assert_true(keys.has(key), "%s: key '%s' not in strings.csv" % [file_name, key])
+	for screens_dir: String in SCREEN_DIRS:
+		var dir: DirAccess = DirAccess.open(screens_dir)
+		for file_name: String in dir.get_files():
+			if not file_name.ends_with(".tscn"):
+				continue
+			var text: String = FileAccess.get_file_as_string(screens_dir.path_join(file_name))
+			for line: String in text.split("\n"):
+				if line.begins_with('text = "'):
+					var key: String = line.trim_prefix('text = "').trim_suffix('"')
+					found += 1
+					assert_true(keys.has(key), "%s: key '%s' not in strings.csv" % [file_name, key])
 	assert_gt(found, 0, "no text keys found in screens")
+
+
+func test_keys_used_in_combat_code_exist_in_string_table() -> void:
+	var keys: Dictionary[String, bool] = _csv_keys()
+	var pattern: RegEx = RegEx.create_from_string('"((?:UI|EFFECT)_[A-Z_]+)"')
+	var dir: DirAccess = DirAccess.open("res://presentation/combat")
+	for file_name: String in dir.get_files():
+		if not file_name.ends_with(".gd"):
+			continue
+		var text: String = FileAccess.get_file_as_string(
+			"res://presentation/combat".path_join(file_name)
+		)
+		for m: RegExMatch in pattern.search_all(text):
+			assert_true(
+				keys.has(m.get_string(1)), "%s: key '%s' missing" % [file_name, m.get_string(1)]
+			)
+
+
+func test_every_test_content_name_and_effect_op_has_a_string() -> void:
+	var keys: Dictionary[String, bool] = _csv_keys()
+	var reg: ContentRegistry = ContentRegistry.new()
+	reg.load_dir("res://data")
+	for prefix: StringName in [&"character", &"card", &"enemy"]:
+		for def: ContentDef in reg.all_of(prefix):
+			assert_true(keys.has(def.name_key()), "missing %s" % def.name_key())
+	for op: StringName in EffectLibrary.OPS:
+		var key: String = "EFFECT_" + String(op).to_upper()
+		assert_true(keys.has(key), "missing %s" % key)
 
 
 func _csv_keys() -> Dictionary[String, bool]:

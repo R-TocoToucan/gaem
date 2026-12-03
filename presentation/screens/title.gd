@@ -3,7 +3,7 @@ extends Control
 
 
 func _on_start_pressed() -> void:
-	Router.go_to(Router.GAME)
+	Router.go_to(Router.COMBAT)
 
 
 func _on_quit_pressed() -> void:

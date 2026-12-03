@@ -1,0 +1,295 @@
+extends Control
+## Text-and-rectangles combat screen. Reads session state to draw and submits commands through the
+## controller hub; it never changes core state itself.
+
+const PAUSE_OVERLAY: PackedScene = preload("res://presentation/screens/pause_overlay.tscn")
+const CARD_ACTIONS: Array[StringName] = [
+	InputActions.CARD_1,
+	InputActions.CARD_2,
+	InputActions.CARD_3,
+	InputActions.CARD_4,
+	InputActions.CARD_5,
+	InputActions.CARD_6,
+	InputActions.CARD_7,
+	InputActions.CARD_8,
+	InputActions.CARD_9,
+]
+const DIMMED: Color = Color(1, 1, 1, 0.35)
+const HIGHLIGHT: Color = Color(1.0, 0.9, 0.5)
+
+var _session: CombatSession
+var _registry: ContentRegistry
+var _hub: ControllerHub
+## Instance ID of the selected hand card, or -1.
+var _selected: int = -1
+var _refresh_queued: bool = false
+
+@onready var _round_label: Label = $Margin/Root/TopBar/RoundLabel
+@onready var _seed_label: Label = $Margin/Root/TopBar/SeedLabel
+@onready var _enemy_row: HBoxContainer = $Margin/Root/EnemyRow
+@onready var _timeline_title: Label = $Margin/Root/TimelineTitle
+@onready var _timeline_row: HBoxContainer = $Margin/Root/TimelineRow
+@onready var _ally_row: HBoxContainer = $Margin/Root/AllyRow
+@onready var _hand_row: HBoxContainer = $Margin/Root/HandRow
+@onready var _end_turn: Button = $Margin/Root/BottomBar/EndTurn
+@onready var _banner: Control = $Banner
+@onready var _result_label: Label = $Banner/Panel/Box/ResultLabel
+@onready var _to_title: Button = $Banner/Panel/Box/ToTitle
+
+
+func _ready() -> void:
+	_registry = ContentRegistry.new()
+	_registry.load_dir("res://data")
+	var run_seed: int = randi()
+	_session = TestEncounter.create_session(run_seed, _registry)
+	var slots: SlotTable = SlotTable.new()
+	for ally: AllyState in _session.state.allies:
+		slots.set_slot(ally.slot, ControllerKinds.LOCAL, 0)
+	_hub = ControllerHub.new(_session.proc, slots)
+	_session.proc.bus.subscribe(_on_event)
+	_seed_label.text = Loc.text("UI_COMBAT_SEED", {"seed": run_seed})
+	_timeline_title.text = Loc.text("UI_COMBAT_TIMELINE")
+	_end_turn.pressed.connect(_on_end_turn_pressed)
+	_to_title.pressed.connect(_on_to_title_pressed)
+	_banner.visible = false
+	var overlay: Node = Router.debug_overlay()
+	if overlay != null:
+		overlay.set_session(_session, _make_session.bind(_registry))
+	_session.proc.submit(GameCommand.new(CommandTypes.COMBAT_BEGIN, -1, {}))
+	_session.proc.process_pending()
+
+
+func _exit_tree() -> void:
+	# The bus would keep this node (and the session) alive through the callable.
+	if _session != null:
+		_session.proc.bus.unsubscribe(_on_event)
+	var overlay: Node = Router.debug_overlay()
+	if overlay != null:
+		overlay.set_session(null)
+
+
+static func _make_session(run_seed: int, registry: ContentRegistry) -> DebuggableSession:
+	return TestEncounter.create_session(run_seed, registry)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	for i: int in CARD_ACTIONS.size():
+		if event.is_action_pressed(CARD_ACTIONS[i]):
+			get_viewport().set_input_as_handled()
+			_select_card(i)
+			return
+	if event.is_action_pressed(InputActions.END_TURN):
+		get_viewport().set_input_as_handled()
+		_on_end_turn_pressed()
+		return
+	if event.is_action_pressed(InputActions.CANCEL) and _selected >= 0:
+		get_viewport().set_input_as_handled()
+		_selected = -1
+		_queue_refresh()
+		return
+	if event.is_action_pressed(InputActions.PAUSE):
+		get_viewport().set_input_as_handled()
+		add_child(PAUSE_OVERLAY.instantiate())
+		get_tree().paused = true
+
+
+func _on_event(_event: GameEvent) -> void:
+	_queue_refresh()
+
+
+func _queue_refresh() -> void:
+	if not _refresh_queued:
+		_refresh_queued = true
+		_refresh.call_deferred()
+
+
+# --- input -> commands ---
+
+
+func _active() -> bool:
+	return (
+		_session.state.phase == CombatState.PHASE_ACTIONS and not _session.state.current.is_empty()
+	)
+
+
+func _current_ally() -> AllyState:
+	return UnitRef.unit_state(_session.state, _session.state.current)
+
+
+func _select_card(index: int) -> void:
+	if not _active():
+		return
+	var hand: Array[int] = _current_ally().deck.hand
+	if index >= hand.size():
+		return
+	var instance: int = hand[index]
+	var card: CardDef = _card_of(instance)
+	if _current_ally().energy < card.cost:
+		return
+	if card.target_kind == EffectTargets.KIND_NONE:
+		_play(instance, {})
+	else:
+		_selected = instance
+		_queue_refresh()
+
+
+func _on_unit_input(event: InputEvent, ref: Dictionary) -> void:
+	if not event.is_action_pressed(InputActions.CONFIRM) or _selected < 0 or not _active():
+		return
+	var card: CardDef = _card_of(_selected)
+	if CardPlay.is_valid_target(_session.state, card.target_kind, ref):
+		_play(_selected, ref)
+
+
+func _play(instance: int, target: Dictionary) -> void:
+	_selected = -1
+	var slot: int = _session.state.current["slot"]
+	_submit(GameCommand.new(CommandTypes.CARD_PLAY, slot, {"instance": instance, "target": target}))
+
+
+func _on_end_turn_pressed() -> void:
+	if _active():
+		_selected = -1
+		_submit(GameCommand.new(CommandTypes.TURN_END, _session.state.current["slot"], {}))
+
+
+func _submit(cmd: GameCommand) -> void:
+	if _hub.submit_local(cmd):
+		_session.proc.process_pending()
+	_queue_refresh()
+
+
+func _on_to_title_pressed() -> void:
+	Router.go_to(Router.TITLE)
+
+
+func _card_of(instance: int) -> CardDef:
+	return _registry.get_def(_current_ally().deck.cards[instance])
+
+
+# --- drawing ---
+
+
+func _refresh() -> void:
+	_refresh_queued = false
+	if not is_inside_tree():
+		return
+	var state: CombatState = _session.state
+	if _selected >= 0 and (not _active() or not _current_ally().deck.hand.has(_selected)):
+		_selected = -1
+	_round_label.text = Loc.text("UI_COMBAT_ROUND", {"round": state.round})
+	_draw_enemies()
+	_draw_timeline()
+	_draw_allies()
+	_draw_hand()
+	_end_turn.text = Loc.text("UI_COMBAT_END_TURN")
+	_end_turn.disabled = not _active()
+	var over: bool = state.phase == CombatState.PHASE_WON or state.phase == CombatState.PHASE_LOST
+	_banner.visible = over
+	if over:
+		_result_label.text = Loc.text(
+			"UI_COMBAT_WON" if state.phase == CombatState.PHASE_WON else "UI_COMBAT_LOST"
+		)
+		_to_title.text = Loc.text("UI_COMBAT_TO_TITLE")
+
+
+func _clear(row: Control) -> void:
+	for child: Node in row.get_children():
+		row.remove_child(child)
+		child.queue_free()
+
+
+func _draw_enemies() -> void:
+	_clear(_enemy_row)
+	for e: EnemyState in _session.state.enemies:
+		for i: int in e.parts.size():
+			var part: PartState = e.parts[i]
+			var ref: Dictionary = UnitRef.enemy_part(e.index, i)
+			var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _vitals(part)]
+			if part.hp <= 0:
+				lines.append(Loc.text("UI_COMBAT_DOWN"))
+			else:
+				var intent: String = CombatText.intent_text(_session, ref)
+				if not intent.is_empty():
+					lines.append(intent)
+			_enemy_row.add_child(_unit_panel("\n".join(lines), ref, false))
+
+
+func _draw_allies() -> void:
+	_clear(_ally_row)
+	for a: AllyState in _session.state.allies:
+		var ref: Dictionary = UnitRef.ally(a.slot)
+		var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _vitals(a)]
+		lines.append(Loc.text("UI_COMBAT_ENERGY", {"amount": a.energy}))
+		if a.hp <= 0:
+			lines.append(Loc.text("UI_COMBAT_DOWN"))
+		var acting: bool = _active() and _session.state.current == ref
+		_ally_row.add_child(_unit_panel("\n".join(lines), ref, acting))
+
+
+func _vitals(unit: Object) -> String:
+	var text: String = Loc.text("UI_COMBAT_HP", {"hp": unit.hp, "max": unit.max_hp})
+	if unit.shield > 0:
+		text += "  " + Loc.text("UI_COMBAT_SHIELD", {"amount": unit.shield})
+	return text
+
+
+func _draw_timeline() -> void:
+	_clear(_timeline_row)
+	var order: Array[Dictionary] = []
+	if _active():
+		order.append(_session.state.current)
+	order.append_array(_session.state.timeline)
+	for ref: Dictionary in order:
+		var chip: Label = Label.new()
+		chip.text = Loc.text(
+			"UI_COMBAT_UNIT_SPEED",
+			{
+				"name": CombatText.unit_name(_session, ref),
+				"speed": UnitRef.speed(_session.state, ref)
+			}
+		)
+		if ref == _session.state.current:
+			chip.modulate = HIGHLIGHT
+		_timeline_row.add_child(chip)
+
+
+func _draw_hand() -> void:
+	_clear(_hand_row)
+	if not _active():
+		return
+	var ally: AllyState = _current_ally()
+	for i: int in ally.deck.hand.size():
+		var instance: int = ally.deck.hand[i]
+		var card: CardDef = _card_of(instance)
+		var button: Button = Button.new()
+		button.text = CombatText.card_text(card)
+		button.disabled = ally.energy < card.cost
+		if instance == _selected:
+			button.modulate = HIGHLIGHT
+		button.pressed.connect(_select_card.bind(i))
+		_hand_row.add_child(button)
+
+
+## A clickable unit rectangle. While a card is waiting for a target, valid targets stand out and
+## everything else is dimmed.
+func _unit_panel(text: String, ref: Dictionary, acting: bool) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(300, 150)
+	var label: Label = Label.new()
+	label.text = text
+	panel.add_child(label)
+	if _selected >= 0:
+		var card: CardDef = _card_of(_selected)
+		if card.target_kind == EffectTargets.KIND_NONE:
+			pass
+		elif CardPlay.is_valid_target(_session.state, card.target_kind, ref):
+			panel.modulate = HIGHLIGHT
+		else:
+			panel.modulate = DIMMED
+	elif acting:
+		panel.modulate = HIGHLIGHT
+	elif UnitRef.is_down(_session.state, ref):
+		panel.modulate = DIMMED
+	panel.gui_input.connect(_on_unit_input.bind(ref))
+	return panel

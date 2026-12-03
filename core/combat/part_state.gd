@@ -13,6 +13,8 @@ var speed: int = 0
 ## Added to the next round's roll, then reset.
 var speed_mod_next_round: int = 0
 var acted: bool = false
+## {action: int, targets: Array[Dictionary]} chosen at round start; empty when none.
+var intent: Dictionary = {}
 
 
 func to_dict() -> Dictionary:
@@ -26,6 +28,7 @@ func to_dict() -> Dictionary:
 		"speed": speed,
 		"speed_mod_next_round": speed_mod_next_round,
 		"acted": acted,
+		"intent": intent.duplicate(true),
 	}
 
 
@@ -39,3 +42,4 @@ func load_dict(d: Dictionary) -> void:
 	speed = d["speed"]
 	speed_mod_next_round = d["speed_mod_next_round"]
 	acted = d["acted"]
+	intent = d["intent"].duplicate(true)
