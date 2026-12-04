@@ -16,13 +16,6 @@ func register(trigger: Trigger) -> void:
 	_triggers.append(trigger)
 
 
-func unregister(id: int) -> void:
-	for i: int in _triggers.size():
-		if _triggers[i].id == id:
-			_triggers.remove_at(i)
-			return
-
-
 ## Runs `initial` and every reaction to it. Effects never reject: they apply or skip.
 func run(session: CombatSession, initial: Array[QueuedEffect], ctx: CommandContext) -> void:
 	var queue: Array[QueuedEffect] = initial.duplicate()

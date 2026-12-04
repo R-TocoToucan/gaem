@@ -16,11 +16,7 @@ func type_prefix() -> StringName:
 
 ## String-table key for the display name: card.knight_strike -> CARD_KNIGHT_STRIKE_NAME.
 func name_key() -> String:
-	return _key_base() + "_NAME"
-
-
-func desc_key() -> String:
-	return _key_base() + "_DESC"
+	return name_key_of(id)
 
 
 ## Subclass hook: every problem found, empty if valid. Subclasses call super() and append.
@@ -44,25 +40,28 @@ static func is_token(text: String) -> bool:
 	return true
 
 
-## Empty string if `value` is a valid ID of type `prefix` (^[a-z]+\.[a-z0-9_]+$), else the problem.
-static func id_problem(value: StringName, prefix: StringName) -> String:
+## True for IDs like card.knight_strike (^[a-z]+\.[a-z0-9_]+$, ADR-002).
+static func is_id(value: StringName) -> bool:
 	var parts: PackedStringArray = String(value).split(".")
-	if parts.size() != 2:
-		return "id '%s' must look like <type>.<name>" % value
-	var type_part: String = parts[0]
-	var name_part: String = parts[1]
-	if type_part.is_empty():
-		return "id '%s' has an empty type part" % value
-	for i: int in type_part.length():
-		var c: int = type_part.unicode_at(i)
+	if parts.size() != 2 or parts[0].is_empty():
+		return false
+	for i: int in parts[0].length():
+		var c: int = parts[0].unicode_at(i)
 		if c < 97 or c > 122:
-			return "id '%s': type part must be lowercase letters" % value
-	if not is_token(name_part):
-		return "id '%s': name part must match [a-z0-9_]+" % value
+			return false
+	return is_token(parts[1])
+
+
+## String-table key for the display name of `id`: card.knight_strike -> CARD_KNIGHT_STRIKE_NAME.
+static func name_key_of(id: StringName) -> String:
+	return String(id).replace(".", "_").to_upper() + "_NAME"
+
+
+## Empty string if `value` is a valid ID of type `prefix`, else the problem.
+static func id_problem(value: StringName, prefix: StringName) -> String:
+	if not is_id(value):
+		return "id '%s' must look like <type>.<name> with [a-z] type and [a-z0-9_] name" % value
+	var type_part: String = String(value).split(".")[0]
 	if StringName(type_part) != prefix:
 		return "id '%s' has type '%s' but this definition is '%s'" % [value, type_part, prefix]
 	return ""
-
-
-func _key_base() -> String:
-	return String(id).replace(".", "_").to_upper()

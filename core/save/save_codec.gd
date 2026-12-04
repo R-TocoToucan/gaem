@@ -53,11 +53,3 @@ static func decode(bytes: PackedByteArray) -> SaveResult:
 	if not ok_types or env["version"] < 1:
 		return SaveResult.failure(&"bad_envelope")
 	return SaveResult.success(env["kind"], env["version"], env["data"])
-
-
-## Readable dump for inspection only. Never read back (JSON turns integers into floats).
-static func to_debug_json(bytes: PackedByteArray) -> String:
-	var r: SaveResult = decode(bytes)
-	if not r.ok:
-		return JSON.stringify({"error": String(r.error)}, "  ")
-	return JSON.stringify({"kind": r.kind, "version": r.version, "data": r.data}, "  ")

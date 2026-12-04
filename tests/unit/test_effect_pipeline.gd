@@ -169,6 +169,5 @@ func test_damage_blocks_with_shield_then_hp_and_heal_is_capped() -> void:
 
 
 func test_library_registers_every_known_op() -> void:
-	var lib: EffectLibrary = EffectLibrary.new()
 	for op: StringName in EffectLibrary.OPS:
-		assert_true(lib.has_op(op), op)
+		assert_true(EffectLibrary.is_op(op), op)

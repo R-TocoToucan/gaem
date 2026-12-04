@@ -84,20 +84,6 @@ func _fill(template: String, args: Dictionary) -> String:
 
 
 func _value_text(value: Variant) -> String:
-	if value is StringName and _is_content_id(value):
-		var def: ContentDef = ContentDef.new()
-		def.id = value
-		return text(def.name_key())
+	if value is StringName and ContentDef.is_id(value):
+		return text(ContentDef.name_key_of(value))
 	return str(value)
-
-
-## True for IDs like card.knight_strike (^[a-z]+\.[a-z0-9_]+$, ADR-002).
-func _is_content_id(value: StringName) -> bool:
-	var parts: PackedStringArray = String(value).split(".")
-	if parts.size() != 2 or parts[0].is_empty():
-		return false
-	for i: int in parts[0].length():
-		var c: int = parts[0].unicode_at(i)
-		if c < 97 or c > 122:
-			return false
-	return ContentDef.is_token(parts[1])
