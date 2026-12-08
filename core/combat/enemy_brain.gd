@@ -48,17 +48,27 @@ static func act(session: CombatSession, unit: Dictionary, ctx: CommandContext) -
 	var part: PartState = UnitRef.unit_state(state, unit)
 	if part.intent.is_empty():
 		return
+	var enemy: EnemyState = state.enemies[unit["enemy"]]
+	if enemy.cancel_next_action:
+		enemy.cancel_next_action = false
+		part.intent = {}
+		ctx.emit_event(EventTypes.ENEMY_ACTION_CANCELED, {"unit": unit})
+		return
 	var index: int = part.intent["action"]
 	var action: EnemyActionSpec = intent_action(session, unit)
-	var targets: Array[Dictionary] = _live_targets(
-		session, action.target_rule, unit, part.intent["targets"]
-	)
+	var taunter: Dictionary = _taunter_for(session, action.target_rule, unit)
+	var targets: Array[Dictionary] = [taunter]
+	if taunter.is_empty():
+		targets = _live_targets(session, action.target_rule, unit, part.intent["targets"])
 	var queue: Array[QueuedEffect] = []
 	for spec: EffectSpec in action.effects:
 		queue.append(QueuedEffect.new(spec, unit, targets))
 	part.intent = {}
 	ctx.emit_event(EventTypes.ENEMY_ACTED, {"unit": unit, "action": index})
 	session.pipeline.run(session, queue, ctx)
+	if not taunter.is_empty():
+		Statuses.consume(session, unit, StatusDef.TAUNT, ctx)
+	Statuses.end_action(session, unit, action.effects, ctx)
 	TurnOrder.check_end(state, ctx)
 
 
@@ -86,6 +96,10 @@ static func _targets(
 			living.append(UnitRef.ally(a.slot))
 	var own: EnemyState = session.state.enemies[unit["enemy"]]
 	var out: Array[Dictionary] = []
+	var taunter: Dictionary = _taunter_for(session, rule, unit)
+	if not taunter.is_empty():
+		out.append(taunter)
+		return out
 	match rule:
 		EnemyActionSpec.SELF:
 			out.append(unit)
@@ -130,3 +144,10 @@ static func _cycle(
 	if broken and not def.broken_actions.is_empty():
 		return def.broken_actions
 	return def.actions
+
+
+## The ally a taunted part must attack, if `rule` picks a single ally; else empty.
+static func _taunter_for(session: CombatSession, rule: StringName, unit: Dictionary) -> Dictionary:
+	if not EnemyActionSpec.SINGLE_ALLY_RULES.has(rule):
+		return {}
+	return Statuses.taunter(session, unit)

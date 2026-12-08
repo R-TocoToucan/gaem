@@ -20,7 +20,8 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 	for a: AllyState in state.allies:
 		a.acted = false
 		if a.hp > 0:
-			a.energy = rules.energy_per_round
+			a.energy = maxi(0, rules.energy_per_round - a.energy_penalty_next_round)
+			a.energy_penalty_next_round = 0
 			a.speed = _roll(stream, a.speed_min, a.speed_max, a.speed_mod_next_round)
 			a.speed_mod_next_round = 0
 			units.append(UnitRef.ally(a.slot))
@@ -41,8 +42,11 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 		var shuffle: RngStream = session.rng.stream(RngStreams.SHUFFLE)
 		for a: AllyState in state.allies:
 			if a.hp > 0:
-				var count: int = rules.draw_per_round + a.draw_bonus_next_round
+				var count: int = maxi(
+					0, rules.draw_per_round + a.draw_bonus_next_round - a.draw_penalty_next_round
+				)
 				a.draw_bonus_next_round = 0
+				a.draw_penalty_next_round = 0
 				DeckCycle.draw(a.deck, count, rules.hand_limit, shuffle, ctx, a.slot)
 
 
@@ -53,7 +57,8 @@ static func advance(session: CombatSession, ctx: CommandContext) -> void:
 		if check_end(state, ctx):
 			return
 		if state.timeline.is_empty():
-			_end_round(state, ctx)
+			if _end_round(session, ctx):
+				return
 			start_round(session, ctx)
 			continue
 		var unit: Dictionary = state.timeline.pop_front()
@@ -135,9 +140,14 @@ static func check_end(state: CombatState, ctx: CommandContext) -> bool:
 	return true
 
 
-## Leftover energy goes first, shields last.
-static func _end_round(state: CombatState, ctx: CommandContext) -> void:
-	ctx.emit_event(EventTypes.ROUND_ENDED, {"round": state.round})
+## Damage over time first (triggers reacting to round end), then stack loss, leftover energy,
+## and shields last. True if damage over time ended the combat.
+static func _end_round(session: CombatSession, ctx: CommandContext) -> bool:
+	var state: CombatState = session.state
+	session.pipeline.announce(session, EventTypes.ROUND_ENDED, {"round": state.round}, ctx)
+	if check_end(state, ctx):
+		return true
+	Statuses.end_round(session, ctx)
 	for a: AllyState in state.allies:
 		a.energy = 0
 	for a: AllyState in state.allies:
@@ -146,3 +156,4 @@ static func _end_round(state: CombatState, ctx: CommandContext) -> void:
 		for p: PartState in e.parts:
 			p.shield = 0
 	PartBreaks.end_round(state, ctx)
+	return false

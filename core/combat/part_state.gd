@@ -25,6 +25,8 @@ var recover_rounds_left: int = 0
 var cycle_index: int = 0
 ## Active timed or lasting break results: {kind, percent, rounds_left} (0 = rest of combat).
 var modifiers: Array[Dictionary] = []
+## Status instances: {status: String, stacks: int} (see Statuses).
+var statuses: Array[Dictionary] = []
 
 
 func is_disabled() -> bool:
@@ -61,6 +63,7 @@ func to_dict() -> Dictionary:
 		"recover_rounds_left": recover_rounds_left,
 		"cycle_index": cycle_index,
 		"modifiers": modifiers.duplicate(true),
+		"statuses": statuses.duplicate(true),
 	}
 
 
@@ -81,3 +84,4 @@ func load_dict(d: Dictionary) -> void:
 	recover_rounds_left = d["recover_rounds_left"]
 	cycle_index = d["cycle_index"]
 	modifiers.assign(d["modifiers"].duplicate(true))
+	statuses.assign(d["statuses"].duplicate(true))

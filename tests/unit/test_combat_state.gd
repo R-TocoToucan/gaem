@@ -146,7 +146,7 @@ func test_part_break_state_survives_save_and_load() -> void:
 	assert_true(restored.state.enemies[0].parts[0].is_disabled())
 
 
-func test_version_1_combat_save_migrates_to_version_2() -> void:
+func test_version_1_combat_save_migrates_to_current_version() -> void:
 	var s: CombatSession = _session()
 	_begin(s)
 	var old: Dictionary = s.to_dict()
@@ -173,7 +173,7 @@ func test_version_1_combat_save_migrates_to_version_2() -> void:
 	var v1: SaveResult = SaveCodec.decode(SaveCodec.encode("combat", 1, old))
 	var upgraded: SaveResult = migrations.upgrade(v1)
 	assert_true(upgraded.ok)
-	assert_eq(upgraded.version, 2)
+	assert_eq(upgraded.version, 3)
 	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
 	restored.load_dict(upgraded.data)
 	var enemy: EnemyState = restored.state.enemies[0]

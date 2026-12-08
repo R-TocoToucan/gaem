@@ -12,6 +12,8 @@ const ALL_OTHER_ENEMIES: StringName = &"all_other_enemies"
 const SAME_ENEMY_OTHER_PARTS: StringName = &"same_enemy_other_parts"
 ## Rules that name a whole group, so they are recomputed when the part acts.
 const GROUP_RULES: Array[StringName] = [ALL_ALLIES, ALL_OTHER_ENEMIES, SAME_ENEMY_OTHER_PARTS]
+## Rules that pick one ally, so a taunt can decide the target.
+const SINGLE_ALLY_RULES: Array[StringName] = [RANDOM_ALLY, LOWEST_HP_ALLY]
 const RULES: Array[StringName] = [
 	RANDOM_ALLY,
 	LOWEST_HP_ALLY,
@@ -28,7 +30,7 @@ const RULES: Array[StringName] = [
 @export var idle: bool = false
 
 
-func validate() -> Array[String]:
+func validate(registry: ContentRegistry) -> Array[String]:
 	var problems: Array[String] = []
 	if not RULES.has(target_rule):
 		problems.append("target_rule '%s' is unknown" % target_rule)
@@ -44,6 +46,9 @@ func validate() -> Array[String]:
 			problems.append("effect op '%s' is unknown" % spec.op)
 		if spec.amount < 0:
 			problems.append("effect amount must be >= 0 (is %d)" % spec.amount)
+		var status_issue: String = spec.status_problem(registry)
+		if not status_issue.is_empty():
+			problems.append(status_issue)
 		if spec.target != &"":
 			(
 				problems

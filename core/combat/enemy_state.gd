@@ -8,13 +8,25 @@ var enemy: StringName = &""
 var hp: int = 0
 var max_hp: int = 0
 var parts: Array[PartState] = []
+## Statuses held by the whole enemy rather than one part (paralysis).
+var statuses: Array[Dictionary] = []
+## Set by paralysis: the next part action that would run is cancelled instead.
+var cancel_next_action: bool = false
 
 
 func to_dict() -> Dictionary:
 	var list: Array[Dictionary] = []
 	for p: PartState in parts:
 		list.append(p.to_dict())
-	return {"index": index, "enemy": String(enemy), "hp": hp, "max_hp": max_hp, "parts": list}
+	return {
+		"index": index,
+		"enemy": String(enemy),
+		"hp": hp,
+		"max_hp": max_hp,
+		"parts": list,
+		"statuses": statuses.duplicate(true),
+		"cancel_next_action": cancel_next_action,
+	}
 
 
 func load_dict(d: Dictionary) -> void:
@@ -22,6 +34,8 @@ func load_dict(d: Dictionary) -> void:
 	enemy = StringName(d["enemy"])
 	hp = d["hp"]
 	max_hp = d["max_hp"]
+	statuses.assign(d["statuses"].duplicate(true))
+	cancel_next_action = d["cancel_next_action"]
 	parts.clear()
 	for entry: Dictionary in d["parts"]:
 		var p: PartState = PartState.new()

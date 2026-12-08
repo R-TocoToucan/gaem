@@ -17,6 +17,11 @@ var speed_mod_next_round: int = 0
 var acted: bool = false
 ## Extra draws granted by card effects; applies to the next round only.
 var draw_bonus_next_round: int = 0
+## Taken off the next round's draw and energy, then reset (never below 0).
+var draw_penalty_next_round: int = 0
+var energy_penalty_next_round: int = 0
+## Status instances: {status: String, stacks: int} (see Statuses).
+var statuses: Array[Dictionary] = []
 var deck: DeckState = DeckState.new()
 
 
@@ -34,6 +39,9 @@ func to_dict() -> Dictionary:
 		"speed_mod_next_round": speed_mod_next_round,
 		"acted": acted,
 		"draw_bonus_next_round": draw_bonus_next_round,
+		"draw_penalty_next_round": draw_penalty_next_round,
+		"energy_penalty_next_round": energy_penalty_next_round,
+		"statuses": statuses.duplicate(true),
 		"deck": deck.to_dict(),
 	}
 
@@ -51,4 +59,7 @@ func load_dict(d: Dictionary) -> void:
 	speed_mod_next_round = d["speed_mod_next_round"]
 	acted = d["acted"]
 	draw_bonus_next_round = d["draw_bonus_next_round"]
+	draw_penalty_next_round = d["draw_penalty_next_round"]
+	energy_penalty_next_round = d["energy_penalty_next_round"]
+	statuses.assign(d["statuses"].duplicate(true))
 	deck.load_dict(d["deck"])
