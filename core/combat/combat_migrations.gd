@@ -5,6 +5,7 @@ extends RefCounted
 
 static func register(migrations: Migrations) -> void:
 	migrations.register(CombatSession.SAVE_KIND, 1, _v1_to_v2)
+	migrations.register(CombatSession.SAVE_KIND, 2, _v2_to_v3)
 
 
 ## v1: every part had its own HP. v2: one HP per enemy (the sum) and a stagger per part
@@ -33,4 +34,20 @@ static func _v1_to_v2(data: Dictionary) -> Dictionary:
 				part["intent"]["broken"] = false
 		enemy["hp"] = hp
 		enemy["max_hp"] = max_hp
+	return out
+
+
+## v3 adds statuses (every unit and enemy), the paralysis cancel flag, and the next-round
+## draw and energy penalties.
+static func _v2_to_v3(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	for ally: Dictionary in out["state"]["allies"]:
+		ally["statuses"] = []
+		ally["draw_penalty_next_round"] = 0
+		ally["energy_penalty_next_round"] = 0
+	for enemy: Dictionary in out["state"]["enemies"]:
+		enemy["statuses"] = []
+		enemy["cancel_next_action"] = false
+		for part: Dictionary in enemy["parts"]:
+			part["statuses"] = []
 	return out

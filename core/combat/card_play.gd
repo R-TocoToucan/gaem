@@ -45,6 +45,7 @@ static func execute(session: CombatSession, cmd: GameCommand, ctx: CommandContex
 			)
 		)
 	session.pipeline.run(session, queue, ctx)
+	Statuses.end_action(session, source, card.effects, ctx)
 	TurnOrder.check_end(state, ctx)
 
 

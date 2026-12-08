@@ -16,9 +16,28 @@ func register(trigger: Trigger) -> void:
 	_triggers.append(trigger)
 
 
+func unregister(id: int) -> void:
+	for i: int in _triggers.size():
+		if _triggers[i].id == id:
+			_triggers.remove_at(i)
+			return
+
+
 ## Runs `initial` and every reaction to it. Effects never reject: they apply or skip.
 func run(session: CombatSession, initial: Array[QueuedEffect], ctx: CommandContext) -> void:
-	var queue: Array[QueuedEffect] = initial.duplicate()
+	_drain(session, initial.duplicate(), ctx)
+
+
+## Emits an event that no effect produced (like round end) and runs the reactions to it.
+func announce(
+	session: CombatSession, type: StringName, payload: Dictionary, ctx: CommandContext
+) -> void:
+	ctx.emit_event(type, payload)
+	var results: Array[Dictionary] = [{"type": type, "payload": payload}]
+	_drain(session, _reactions(session.state, results), ctx)
+
+
+func _drain(session: CombatSession, queue: Array[QueuedEffect], ctx: CommandContext) -> void:
 	var executed: int = 0
 	while not queue.is_empty():
 		if executed >= MAX_EFFECTS:
@@ -32,7 +51,13 @@ func run(session: CombatSession, initial: Array[QueuedEffect], ctx: CommandConte
 				continue
 			results.append_array(
 				library.apply(
-					queued.spec.op, session, queued.source, target, queued.spec.amount, ctx
+					queued.spec.op,
+					session,
+					queued.source,
+					target,
+					queued.spec.amount,
+					queued.spec.status,
+					ctx
 				)
 			)
 		queue.append_array(_reactions(session.state, results))

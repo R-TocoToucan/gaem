@@ -37,7 +37,7 @@ func validate(registry: ContentRegistry) -> Array[String]:
 		if actions[i] == null:
 			problems.append("actions[%d] is empty" % i)
 			continue
-		for problem: String in actions[i].validate():
+		for problem: String in actions[i].validate(registry):
 			problems.append("actions[%d]: %s" % [i, problem])
 	for i: int in breaks.size():
 		if breaks[i] == null:
@@ -49,6 +49,6 @@ func validate(registry: ContentRegistry) -> Array[String]:
 		if broken_actions[i] == null:
 			problems.append("broken_actions[%d] is empty" % i)
 			continue
-		for problem: String in broken_actions[i].validate():
+		for problem: String in broken_actions[i].validate(registry):
 			problems.append("broken_actions[%d]: %s" % [i, problem])
 	return problems

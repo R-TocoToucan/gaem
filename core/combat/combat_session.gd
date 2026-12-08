@@ -1,9 +1,9 @@
 class_name CombatSession
 extends DebuggableSession
-## One combat: RNG, processor, content, and state. Saved as kind "combat", version 2.
+## One combat: RNG, processor, content, and state. Saved as kind "combat", version 3.
 
 const SAVE_KIND: String = "combat"
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 
 var state: CombatState = CombatState.new()
 var rules: CombatRules
@@ -11,6 +11,8 @@ var registry: ContentRegistry
 var rng: RngService
 var proc: CommandProcessor = CommandProcessor.new()
 var pipeline: TriggerPipeline = TriggerPipeline.new()
+## Trigger ID of each status instance that has one (see Statuses); rebuilt on load, never saved.
+var status_triggers: Dictionary[String, int] = {}
 var _seed: int = 0
 
 
@@ -28,6 +30,7 @@ func _init(run_seed: int, p_registry: ContentRegistry, p_rules: CombatRules) -> 
 ## Builds the state from content and shuffles every draw pile once (slot order, shuffle stream).
 func setup(party: Array[Dictionary], enemies: Array[StringName]) -> void:
 	state = CombatSetup.create(registry, party, enemies, rules)
+	Statuses.rebuild_triggers(self)
 	for ally: AllyState in state.allies:
 		rng.stream(RngStreams.SHUFFLE).shuffle(ally.deck.draw_pile)
 
@@ -52,6 +55,7 @@ func load_dict(d: Dictionary) -> void:
 	state.load_dict(d["state"])
 	_seed = d["rng"]["seed"]
 	rng.load_state(d["rng"])
+	Statuses.rebuild_triggers(self)
 
 
 func _begin(_cmd: GameCommand, ctx: CommandContext) -> void:
