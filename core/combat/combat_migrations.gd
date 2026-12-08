@@ -28,7 +28,6 @@ static func _v1_to_v2(data: Dictionary) -> Dictionary:
 			part["recover_rounds_left"] = 0
 			# v1 picked the action from the round number; v2 counts planned actions.
 			part["cycle_index"] = round
-			part["enrage_percent"] = 0
 			part["modifiers"] = []
 			if not part["intent"].is_empty():
 				part["intent"]["broken"] = false

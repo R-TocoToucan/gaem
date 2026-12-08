@@ -138,7 +138,6 @@ func test_part_break_state_survives_save_and_load() -> void:
 	part.broken = true
 	part.stagger = 0
 	part.cycle_index = 3
-	part.enrage_percent = 20
 	part.modifiers = [{"kind": "disable", "percent": 0, "rounds_left": 2}]
 	var bytes: PackedByteArray = SaveCodec.encode("combat", CombatSession.SAVE_VERSION, s.to_dict())
 	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
@@ -161,7 +160,6 @@ func test_version_1_combat_save_migrates_to_version_2() -> void:
 				"break_rounds_left",
 				"recover_rounds_left",
 				"cycle_index",
-				"enrage_percent",
 				"modifiers"
 			]:
 				part.erase(key)

@@ -15,9 +15,6 @@ extends ContentDef
 ## Rounds until stagger refills after a break; 0 = never.
 @export var recover_after_rounds: int = 0
 @export var actions_per_round: int = 1
-## First round of enrage; 0 = never. Outgoing damage grows by the step each round.
-@export var enrage_from_round: int = 0
-@export var enrage_step_percent: int = 0
 
 
 func type_prefix() -> StringName:
@@ -28,10 +25,8 @@ func validate(registry: ContentRegistry) -> Array[String]:
 	var problems: Array[String] = super.validate(registry)
 	if max_stagger <= 0:
 		problems.append("max_stagger must be > 0 (is %d)" % max_stagger)
-	if recover_after_rounds < 0 or enrage_from_round < 0 or enrage_step_percent < 0:
-		problems.append(
-			"recover_after_rounds, enrage_from_round and enrage_step_percent must be >= 0"
-		)
+	if recover_after_rounds < 0:
+		problems.append("recover_after_rounds must be >= 0 (is %d)" % recover_after_rounds)
 	if actions_per_round < 1:
 		problems.append("actions_per_round must be >= 1 (is %d)" % actions_per_round)
 	if speed_min > speed_max:

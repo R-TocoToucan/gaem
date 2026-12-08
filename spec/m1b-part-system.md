@@ -4,7 +4,7 @@
 
 ## 1. Goal
 
-Replace M1a's "each part has its own HP" with the design doc v0.5 model: one shared HP per enemy, a stagger value per part, and data-defined break results. Also add the enemy-action features the sample enemies need (targeting other enemies, idle actions, enrage).
+Replace M1a's "each part has its own HP" with the design doc v0.5 model: one shared HP per enemy, a stagger value per part, and data-defined break results. Also add the enemy-action features the sample enemies need (targeting other enemies, idle actions).
 
 Gameplay rules are open design: happy-path tests only. Save layout changes are foundation: round-trip test required.
 
@@ -24,7 +24,7 @@ Gameplay rules are open design: happy-path tests only. Save layout changes are f
 ### 3.1 Data
 
 - `EnemyDef` gains `max_hp: int` (shared HP).
-- `PartDef`: `max_hp` is replaced by `max_stagger: int`. Adds `breaks: Array[BreakSpec]`, `broken_actions: Array[EnemyActionSpec]` (cycle used after a `permanent` break; empty = keep the normal cycle), `recover_after_rounds: int` (0 = never recovers), `actions_per_round: int` (default 1), `enrage_from_round: int` (0 = never) and `enrage_step_percent: int`.
+- `PartDef`: `max_hp` is replaced by `max_stagger: int`. Adds `breaks: Array[BreakSpec]`, `broken_actions: Array[EnemyActionSpec]` (cycle used after a `permanent` break; empty = keep the normal cycle), `recover_after_rounds: int` (0 = never recovers), `actions_per_round: int` (default 1).
 - `BreakSpec` (Resource, sub-resource): `kind: StringName`, `rounds: int` (0 = rest of combat), `percent: int`.
 
 | `kind` | Effect while active |
@@ -39,7 +39,7 @@ Validation: `max_hp > 0`; every `max_stagger > 0`; sum of `max_stagger` > `max_h
 
 ### 3.2 State
 
-- `EnemyState` gains `hp`, `max_hp`, `enrage_percent` (current total).
+- `EnemyState` gains `hp`, `max_hp`.
 - `PartState`: `hp` / `max_hp` become `stagger` / `max_stagger`; adds `broken: bool`, `permanently_broken: bool`, `break_rounds_left: int`, `cycle_index: int`, and the active break modifiers. Shield stays per part.
 - A part is "down" only when its enemy's HP is 0. `UnitRef.is_down` changes accordingly.
 - Save kind `"combat"` version 2 with a migration from version 1 (part HP → enemy HP as the sum, stagger = old part max HP).
@@ -53,7 +53,6 @@ Validation: `max_hp > 0`; every `max_stagger > 0`; sum of `max_stagger` > `max_h
 ### 3.4 Round flow (turn-order)
 
 - Round end: `break_rounds_left` counts down; at 0 the timed break ends (`part.recovered {target}`), and if `recover_after_rounds` > 0 the stagger refills to max after that many rounds.
-- Round start: enrage. From `enrage_from_round`, the part's `enrage_percent` grows by `enrage_step_percent` each round and multiplies its outgoing damage.
 - Disabled parts are skipped in the timeline and have no intent. Permanently broken parts act with `broken_actions`.
 
 ### 3.5 Enemy actions (enemy-ai)

@@ -32,7 +32,6 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 				p.speed = _roll(stream, p.speed_min, p.speed_max, p.speed_mod_next_round)
 				p.speed_mod_next_round = 0
 				units.append(UnitRef.enemy_part(e.index, i))
-	PartBreaks.start_round(session)
 	EnemyBrain.plan_round(session, ctx)
 	state.timeline = sort(state, units)
 	ctx.emit_event(

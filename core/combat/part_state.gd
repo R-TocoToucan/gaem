@@ -23,8 +23,6 @@ var break_rounds_left: int = 0
 var recover_rounds_left: int = 0
 ## Next action to plan, wrapping over the active cycle.
 var cycle_index: int = 0
-## Current outgoing damage bonus from enrage, in percent.
-var enrage_percent: int = 0
 ## Active timed or lasting break results: {kind, percent, rounds_left} (0 = rest of combat).
 var modifiers: Array[Dictionary] = []
 
@@ -62,7 +60,6 @@ func to_dict() -> Dictionary:
 		"break_rounds_left": break_rounds_left,
 		"recover_rounds_left": recover_rounds_left,
 		"cycle_index": cycle_index,
-		"enrage_percent": enrage_percent,
 		"modifiers": modifiers.duplicate(true),
 	}
 
@@ -83,5 +80,4 @@ func load_dict(d: Dictionary) -> void:
 	break_rounds_left = d["break_rounds_left"]
 	recover_rounds_left = d["recover_rounds_left"]
 	cycle_index = d["cycle_index"]
-	enrage_percent = d["enrage_percent"]
 	modifiers.assign(d["modifiers"].duplicate(true))

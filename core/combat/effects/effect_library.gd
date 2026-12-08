@@ -79,8 +79,7 @@ static func _scaled_damage(
 ) -> int:
 	var bonus: int = 0
 	if source.get("side") == UnitRef.ENEMY:
-		var attacker: PartState = UnitRef.unit_state(state, source)
-		bonus = attacker.enrage_percent - attacker.modifier_percent(BreakSpec.WEAKEN)
+		bonus -= UnitRef.unit_state(state, source).modifier_percent(BreakSpec.WEAKEN)
 	var vulnerability: int = 0
 	if not UnitRef.is_ally(target):
 		for part: PartState in state.enemies[target["enemy"]].parts:

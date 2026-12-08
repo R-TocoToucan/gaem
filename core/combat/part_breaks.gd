@@ -38,15 +38,6 @@ static func apply(session: CombatSession, target: Dictionary, ctx: CommandContex
 			)
 
 
-## Round start: enrage grows each round from `enrage_from_round`.
-static func start_round(session: CombatSession) -> void:
-	for e: EnemyState in session.state.enemies:
-		for i: int in e.parts.size():
-			var def: PartDef = _def(session, UnitRef.enemy_part(e.index, i))
-			if def.enrage_from_round > 0 and session.state.round >= def.enrage_from_round:
-				e.parts[i].enrage_percent += def.enrage_step_percent
-
-
 ## Round end: timed results count down; a part whose results are all over recovers.
 static func end_round(state: CombatState, ctx: CommandContext) -> void:
 	for e: EnemyState in state.enemies:
