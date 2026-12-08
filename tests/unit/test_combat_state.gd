@@ -44,8 +44,9 @@ func test_setup_builds_allies_and_enemies_from_content() -> void:
 	assert_eq(st.allies[1].deck.cards.size(), 9)
 	assert_eq(st.allies[1].deck.draw_pile.size(), 9)
 	assert_eq(st.enemies[0].enemy, &"enemy.test_grunt")
-	assert_eq(st.enemies[0].parts[0].hp, 150)
-	assert_eq(st.enemies[1].parts[0].max_hp, 300)
+	assert_eq(st.enemies[0].hp, 150)
+	assert_eq(st.enemies[1].max_hp, 300)
+	assert_eq(st.enemies[1].parts[0].max_stagger, 400)
 	assert_eq(st.next_card_instance, 28)
 
 
@@ -130,11 +131,67 @@ func test_save_mid_combat_load_and_hash_matches() -> void:
 	assert_eq(restored.run_seed(), SEED)
 
 
+func test_part_break_state_survives_save_and_load() -> void:
+	var s: CombatSession = _session()
+	_begin(s)
+	var part: PartState = s.state.enemies[0].parts[0]
+	part.broken = true
+	part.stagger = 0
+	part.cycle_index = 3
+	part.enrage_percent = 20
+	part.modifiers = [{"kind": "disable", "percent": 0, "rounds_left": 2}]
+	var bytes: PackedByteArray = SaveCodec.encode("combat", CombatSession.SAVE_VERSION, s.to_dict())
+	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
+	restored.load_dict(SaveCodec.decode(bytes).data)
+	assert_eq(restored.state_hash(), s.state_hash())
+	assert_true(restored.state.enemies[0].parts[0].is_disabled())
+
+
+func test_version_1_combat_save_migrates_to_version_2() -> void:
+	var s: CombatSession = _session()
+	_begin(s)
+	var old: Dictionary = s.to_dict()
+	for enemy: Dictionary in old["state"]["enemies"]:
+		for part: Dictionary in enemy["parts"]:
+			for key: String in [
+				"stagger",
+				"max_stagger",
+				"broken",
+				"permanently_broken",
+				"break_rounds_left",
+				"recover_rounds_left",
+				"cycle_index",
+				"enrage_percent",
+				"modifiers"
+			]:
+				part.erase(key)
+			part["hp"] = 40
+			part["max_hp"] = 100
+			part["intent"].erase("broken")
+		enemy.erase("hp")
+		enemy.erase("max_hp")
+	var migrations: Migrations = Migrations.new()
+	CombatMigrations.register(migrations)
+	var v1: SaveResult = SaveCodec.decode(SaveCodec.encode("combat", 1, old))
+	var upgraded: SaveResult = migrations.upgrade(v1)
+	assert_true(upgraded.ok)
+	assert_eq(upgraded.version, 2)
+	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
+	restored.load_dict(upgraded.data)
+	var enemy: EnemyState = restored.state.enemies[0]
+	assert_eq(enemy.hp, 40, "part HP summed")
+	assert_eq(enemy.parts[0].stagger, 100)
+	assert_eq(enemy.parts[0].max_stagger, 100)
+	assert_eq(enemy.parts[0].cycle_index, restored.state.round)
+
+
 func test_loaded_combat_continues_like_the_original() -> void:
 	var s: CombatSession = _session()
 	_begin(s)
 	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
-	restored.load_dict(SaveCodec.decode(SaveCodec.encode("combat", 1, s.to_dict())).data)
+	restored.load_dict(
+		SaveCodec.decode(SaveCodec.encode("combat", CombatSession.SAVE_VERSION, s.to_dict())).data
+	)
 	var ctx_a: CommandContext = CommandContext.new(0)
 	var ctx_b: CommandContext = CommandContext.new(0)
 	s.state.allies[0].deck.draw_pile.clear()

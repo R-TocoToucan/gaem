@@ -60,11 +60,13 @@ static func _make_enemy(registry: ContentRegistry, index: int, enemy_id: StringN
 	var enemy: EnemyState = EnemyState.new()
 	enemy.index = index
 	enemy.enemy = enemy_id
+	enemy.hp = def.max_hp
+	enemy.max_hp = def.max_hp
 	for part_def: PartDef in def.parts:
 		var part: PartState = PartState.new()
 		part.part = part_def.id
-		part.hp = part_def.max_hp
-		part.max_hp = part_def.max_hp
+		part.stagger = part_def.max_stagger
+		part.max_stagger = part_def.max_stagger
 		part.speed_min = part_def.speed_min
 		part.speed_max = part_def.speed_max
 		enemy.parts.append(part)

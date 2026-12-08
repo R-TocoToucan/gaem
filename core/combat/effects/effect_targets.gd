@@ -29,8 +29,8 @@ static func resolve(
 			out.append(source)
 		ALL_ENEMIES:
 			for e: EnemyState in state.enemies:
-				for i: int in e.parts.size():
-					if e.parts[i].hp > 0:
+				if e.hp > 0:
+					for i: int in e.parts.size():
 						out.append(UnitRef.enemy_part(e.index, i))
 		ALL_ALLIES:
 			for a: AllyState in state.allies:

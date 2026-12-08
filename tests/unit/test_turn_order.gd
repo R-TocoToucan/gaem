@@ -124,8 +124,7 @@ func test_turn_end_before_begin_is_rejected() -> void:
 func test_all_enemy_parts_down_wins_on_the_next_turn_end() -> void:
 	var s: CombatSession = _begun()
 	for e: EnemyState in s.state.enemies:
-		for p: PartState in e.parts:
-			p.hp = 0
+		e.hp = 0
 	CombatFixture.end_current_turn(s)
 	assert_eq(s.state.phase, CombatState.PHASE_WON)
 	assert_eq(_events_of(s, EventTypes.COMBAT_WON).size(), 1)

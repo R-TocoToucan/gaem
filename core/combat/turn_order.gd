@@ -28,10 +28,11 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 		for i: int in e.parts.size():
 			var p: PartState = e.parts[i]
 			p.acted = false
-			if p.hp > 0:
+			if e.hp > 0 and not p.is_disabled():
 				p.speed = _roll(stream, p.speed_min, p.speed_max, p.speed_mod_next_round)
 				p.speed_mod_next_round = 0
 				units.append(UnitRef.enemy_part(e.index, i))
+	PartBreaks.start_round(session)
 	EnemyBrain.plan_round(session, ctx)
 	state.timeline = sort(state, units)
 	ctx.emit_event(
@@ -118,8 +119,7 @@ static func check_end(state: CombatState, ctx: CommandContext) -> bool:
 		return true
 	var enemies_up: bool = false
 	for e: EnemyState in state.enemies:
-		for p: PartState in e.parts:
-			enemies_up = enemies_up or p.hp > 0
+		enemies_up = enemies_up or e.hp > 0
 	var allies_up: bool = false
 	for a: AllyState in state.allies:
 		allies_up = allies_up or a.hp > 0
@@ -146,3 +146,4 @@ static func _end_round(state: CombatState, ctx: CommandContext) -> void:
 	for e: EnemyState in state.enemies:
 		for p: PartState in e.parts:
 			p.shield = 0
+	PartBreaks.end_round(state, ctx)

@@ -4,20 +4,21 @@ extends RefCounted
 ## Intents are fixed at round start and visible to the player.
 
 
-## Round start, after speeds are rolled: every living part picks its action and targets.
+## Round start, after speeds are rolled: every living, enabled part picks its action and targets.
 static func plan_round(session: CombatSession, ctx: CommandContext) -> void:
 	var state: CombatState = session.state
 	for e: EnemyState in state.enemies:
 		for i: int in e.parts.size():
 			var part: PartState = e.parts[i]
 			part.intent = {}
-			if part.hp <= 0:
+			if e.hp <= 0 or part.is_disabled():
 				continue
-			var actions: Array[EnemyActionSpec] = _def(session, e).parts[i].actions
-			var index: int = (state.round - 1) % actions.size()
+			var actions: Array[EnemyActionSpec] = _cycle(session, e, i, part.permanently_broken)
+			var index: int = part.cycle_index % actions.size()
+			part.cycle_index += 1
 			var unit: Dictionary = UnitRef.enemy_part(e.index, i)
 			var targets: Array[Dictionary] = _targets(session, actions[index].target_rule, unit)
-			part.intent = {"action": index, "targets": targets}
+			part.intent = {"action": index, "broken": part.permanently_broken, "targets": targets}
 			var effects: Array[Dictionary] = []
 			for spec: EffectSpec in actions[index].effects:
 				effects.append({"op": String(spec.op), "amount": spec.amount})
@@ -32,6 +33,15 @@ static func plan_round(session: CombatSession, ctx: CommandContext) -> void:
 			)
 
 
+## The action a part has planned (read by the UI); null when it has no intent.
+static func intent_action(session: CombatSession, unit: Dictionary) -> EnemyActionSpec:
+	var part: PartState = UnitRef.unit_state(session.state, unit)
+	if part.intent.is_empty():
+		return null
+	var enemy: EnemyState = session.state.enemies[unit["enemy"]]
+	return _cycle(session, enemy, unit["part"], part.intent["broken"])[part.intent["action"]]
+
+
 ## A part's turn: apply its intent through the pipeline, then check for win or loss.
 static func act(session: CombatSession, unit: Dictionary, ctx: CommandContext) -> void:
 	var state: CombatState = session.state
@@ -39,9 +49,7 @@ static func act(session: CombatSession, unit: Dictionary, ctx: CommandContext) -
 	if part.intent.is_empty():
 		return
 	var index: int = part.intent["action"]
-	var action: EnemyActionSpec = (
-		_def(session, state.enemies[unit["enemy"]]).parts[unit["part"]].actions[index]
-	)
+	var action: EnemyActionSpec = intent_action(session, unit)
 	var targets: Array[Dictionary] = _live_targets(
 		session, action.target_rule, unit, part.intent["targets"]
 	)
@@ -58,7 +66,7 @@ static func act(session: CombatSession, unit: Dictionary, ctx: CommandContext) -
 static func _live_targets(
 	session: CombatSession, rule: StringName, unit: Dictionary, planned: Array
 ) -> Array[Dictionary]:
-	if rule == EnemyActionSpec.ALL_ALLIES:
+	if EnemyActionSpec.GROUP_RULES.has(rule):
 		return _targets(session, rule, unit)
 	var alive: Array[Dictionary] = []
 	for target: Dictionary in planned:
@@ -76,6 +84,7 @@ static func _targets(
 	for a: AllyState in session.state.allies:
 		if a.hp > 0:
 			living.append(UnitRef.ally(a.slot))
+	var own: EnemyState = session.state.enemies[unit["enemy"]]
 	var out: Array[Dictionary] = []
 	match rule:
 		EnemyActionSpec.SELF:
@@ -92,11 +101,32 @@ static func _targets(
 					best = ref
 			if not best.is_empty():
 				out.append(best)
+		EnemyActionSpec.OTHER_ENEMY_LOWEST_HP:
+			var weakest: EnemyState = null
+			for other: EnemyState in session.state.enemies:
+				if other != own and other.hp > 0 and (weakest == null or other.hp < weakest.hp):
+					weakest = other
+			if weakest != null:
+				out.append(UnitRef.enemy_part(weakest.index, 0))
+		EnemyActionSpec.ALL_OTHER_ENEMIES:
+			for other: EnemyState in session.state.enemies:
+				if other != own and other.hp > 0:
+					out.append(UnitRef.enemy_part(other.index, 0))
+		EnemyActionSpec.SAME_ENEMY_OTHER_PARTS:
+			for i: int in own.parts.size():
+				if i != unit["part"]:
+					out.append(UnitRef.enemy_part(own.index, i))
 		EnemyActionSpec.RANDOM_ALLY:
 			if not living.is_empty():
 				out.append(living[session.rng.stream(RngStreams.COMBAT).pick_index(living.size())])
 	return out
 
 
-static func _def(session: CombatSession, enemy: EnemyState) -> EnemyDef:
-	return session.registry.get_def(enemy.enemy)
+## The part's action cycle: its broken cycle after a permanent break (if it has one).
+static func _cycle(
+	session: CombatSession, enemy: EnemyState, part_index: int, broken: bool
+) -> Array[EnemyActionSpec]:
+	var def: PartDef = (session.registry.get_def(enemy.enemy) as EnemyDef).parts[part_index]
+	if broken and not def.broken_actions.is_empty():
+		return def.broken_actions
+	return def.actions

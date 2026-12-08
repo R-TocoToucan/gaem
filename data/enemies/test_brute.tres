@@ -40,7 +40,7 @@ target_rule = &"self"
 
 [sub_resource type="Resource" id="Resource_body"]
 script = ExtResource("2")
-max_hp = 300
+max_stagger = 400
 speed_min = 2
 speed_max = 4
 actions = Array[ExtResource("4")]([SubResource("Action_0"), SubResource("Action_1"), SubResource("Action_2")])
@@ -48,5 +48,6 @@ id = &"part.test_brute_body"
 
 [resource]
 script = ExtResource("1")
+max_hp = 300
 parts = Array[ExtResource("2")]([SubResource("Resource_body")])
 id = &"enemy.test_brute"

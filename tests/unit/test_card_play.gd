@@ -50,7 +50,7 @@ func test_strike_pays_energy_discards_and_shield_absorbs_first() -> void:
 	assert_true(_ally().deck.discard.has(instance))
 	assert_false(_ally().deck.hand.has(instance))
 	assert_eq(_s.state.enemies[0].parts[0].shield, 0)
-	assert_eq(_s.state.enemies[0].parts[0].hp, 150 - 20)
+	assert_eq(_s.state.enemies[0].hp, 150 - 20)
 
 
 func test_reject_combat_over() -> void:
@@ -88,7 +88,7 @@ func test_reject_bad_target() -> void:
 	assert_eq(_reject_reason(), "bad_target")
 	CombatFixture.play(_s, _slot, instance, {})
 	assert_eq(_reject_reason(), "bad_target")
-	_s.state.enemies[0].parts[0].hp = 0
+	_s.state.enemies[0].hp = 0
 	CombatFixture.play(_s, _slot, instance, UnitRef.enemy_part(0, 0))
 	assert_eq(_reject_reason(), "bad_target", "a down target is not valid")
 	CombatFixture.play(_s, _slot, instance, UnitRef.enemy_part(9, 0))
@@ -107,8 +107,8 @@ func test_killing_the_last_enemy_part_wins_at_once() -> void:
 	var striker: int = _owner_of(&"card.test_knight_strike")
 	_s.state.current = UnitRef.ally(striker)
 	_slot = striker
-	_s.state.enemies[1].parts[0].hp = 0
-	_s.state.enemies[0].parts[0].hp = 20
+	_s.state.enemies[1].hp = 0
+	_s.state.enemies[0].hp = 20
 	var instance: int = CombatFixture.give_card(_s, striker, &"card.test_knight_strike")
 	CombatFixture.play(_s, striker, instance, UnitRef.enemy_part(0, 0))
 	assert_eq(_s.state.phase, CombatState.PHASE_WON)
@@ -126,8 +126,8 @@ func test_guard_cleave_mend_and_rally_effects() -> void:
 	_s.state.current = UnitRef.ally(mage)
 	var cleave: int = CombatFixture.give_card(_s, mage, &"card.test_mage_cleave")
 	CombatFixture.play(_s, mage, cleave)
-	assert_eq(_s.state.enemies[0].parts[0].hp, 150 - 20)
-	assert_eq(_s.state.enemies[1].parts[0].hp, 300 - 20)
+	assert_eq(_s.state.enemies[0].hp, 150 - 20)
+	assert_eq(_s.state.enemies[1].hp, 300 - 20)
 	UnitRef.unit_state(_s.state, UnitRef.ally(knight)).hp = 100
 	var mend: int = CombatFixture.give_card(_s, mage, &"card.test_mage_mend")
 	CombatFixture.play(_s, mage, mend, UnitRef.ally(knight))
