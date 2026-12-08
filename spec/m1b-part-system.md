@@ -13,6 +13,7 @@ Gameplay rules are open design: happy-path tests only. Save layout changes are f
 - An enemy has no main body. It is a set of parts and has one HP pool.
 - Damage to any part (after that part's shield) reduces the enemy's HP and the same part's stagger by the same amount.
 - When a part's stagger reaches 0 the part breaks. Its break results are data and differ per enemy.
+- A part is never removed from combat. Even a permanent break only weakens it: the part stays targetable and keeps acting.
 - The sum of part stagger values is larger than the enemy's HP, so not every part can be broken; choosing which to break is the decision.
 - Each part acts at least once per round (M1b: exactly `actions_per_round`, default 1).
 - The enemy is defeated when its HP reaches 0. All its parts are then down.
@@ -23,13 +24,13 @@ Gameplay rules are open design: happy-path tests only. Save layout changes are f
 ### 3.1 Data
 
 - `EnemyDef` gains `max_hp: int` (shared HP).
-- `PartDef`: `max_hp` is replaced by `max_stagger: int`. Adds `breaks: Array[BreakSpec]`, `recover_after_rounds: int` (0 = never recovers), `actions_per_round: int` (default 1), `enrage_from_round: int` (0 = never) and `enrage_step_percent: int`.
+- `PartDef`: `max_hp` is replaced by `max_stagger: int`. Adds `breaks: Array[BreakSpec]`, `broken_actions: Array[EnemyActionSpec]` (cycle used after a `permanent` break; empty = keep the normal cycle), `recover_after_rounds: int` (0 = never recovers), `actions_per_round: int` (default 1), `enrage_from_round: int` (0 = never) and `enrage_step_percent: int`.
 - `BreakSpec` (Resource, sub-resource): `kind: StringName`, `rounds: int` (0 = rest of combat), `percent: int`.
 
 | `kind` | Effect while active |
 | --- | --- |
 | `disable` | The part does not act and has no intent |
-| `destroy` | Permanent. The part does not act and cannot be targeted |
+| `permanent` | Permanent break. The part switches to `broken_actions` for the rest of combat and never recovers. Still targetable |
 | `weaken` | The part's outgoing damage −`percent`% |
 | `expose` | Damage the whole enemy takes +`percent`% |
 | `reset_cycle` | Instant: the part's action cycle restarts at the first action |
@@ -39,21 +40,21 @@ Validation: `max_hp > 0`; every `max_stagger > 0`; sum of `max_stagger` > `max_h
 ### 3.2 State
 
 - `EnemyState` gains `hp`, `max_hp`, `enrage_percent` (current total).
-- `PartState`: `hp` / `max_hp` become `stagger` / `max_stagger`; adds `broken: bool`, `destroyed: bool`, `break_rounds_left: int`, `cycle_index: int`, and the active break modifiers. Shield stays per part.
-- A part is "down" when its enemy's HP is 0 or the part is destroyed. `UnitRef.is_down` changes accordingly.
+- `PartState`: `hp` / `max_hp` become `stagger` / `max_stagger`; adds `broken: bool`, `permanently_broken: bool`, `break_rounds_left: int`, `cycle_index: int`, and the active break modifiers. Shield stays per part.
+- A part is "down" only when its enemy's HP is 0. `UnitRef.is_down` changes accordingly.
 - Save kind `"combat"` version 2 with a migration from version 1 (part HP → enemy HP as the sum, stagger = old part max HP).
 
 ### 3.3 Damage and break (effect-library)
 
 - `damage` on an enemy part: shield first, then enemy HP and part stagger by the same amount. Result events: `damage.dealt` (unchanged payload), then `part.staggered {target, amount, stagger_left}`, then `part.broken {target}` when stagger reaches 0, then `unit.down` for every part when enemy HP reaches 0.
 - Applying break results is a trigger on `part.broken` (ADR-003 ordering), not inline code, so statuses and kits can react in the same chain.
-- Damage on an already broken (not destroyed) part still reduces shared HP; stagger stays at 0.
+- Damage on an already broken part still reduces shared HP; stagger stays at 0.
 
 ### 3.4 Round flow (turn-order)
 
 - Round end: `break_rounds_left` counts down; at 0 the timed break ends (`part.recovered {target}`), and if `recover_after_rounds` > 0 the stagger refills to max after that many rounds.
 - Round start: enrage. From `enrage_from_round`, the part's `enrage_percent` grows by `enrage_step_percent` each round and multiplies its outgoing damage.
-- Disabled and destroyed parts are skipped in the timeline and have no intent.
+- Disabled parts are skipped in the timeline and have no intent. Permanently broken parts act with `broken_actions`.
 
 ### 3.5 Enemy actions (enemy-ai)
 
@@ -64,7 +65,7 @@ Validation: `max_hp > 0`; every `max_stagger > 0`; sum of `max_stagger` > `max_h
 
 ## 4. Tests
 
-- `tests/unit/test_part_system.gd` (happy path): damage to a part lowers shared HP and that part's stagger; a part with `disable 2` breaks, skips two rounds, then acts again; a `destroy` part cannot be targeted; enemy HP 0 downs every part.
+- `tests/unit/test_part_system.gd` (happy path): damage to a part lowers shared HP and that part's stagger; a part with `disable 2` breaks, skips two rounds, then acts again; a `permanent` break switches the part to its broken cycle and it can still be targeted; enemy HP 0 downs every part.
 - `tests/unit/test_combat_state.gd`: extend the save round trip; version 1 save migrates.
 - Replay and determinism tests pass with the updated test enemies.
 

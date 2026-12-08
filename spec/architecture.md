@@ -85,7 +85,7 @@ Build only the skeleton. No visible options screen and no real translations.
 | gauge | Generic counter owned by a character or the battlefield: gain/decay rules, tiers, max event, reset (data) | trigger-pipeline | M1b |
 | character-kit | Character-specific rules built on gauges and triggers (tier effects, max event, last stand) | gauge, trigger-pipeline | M1b |
 | knockout | Knockout check (immediately at 0 HP), in-combat revive | combat-state, trigger-pipeline | M1b |
-| part-system | Enemy parts: one shared HP per enemy, per-part stagger, break results (disable, destroy, weaken, expose), per-part actions | combat-state, turn-order | M1b |
+| part-system | Enemy parts: one shared HP per enemy, per-part stagger, break results (disable, permanent weakening, weaken, expose; parts are never removed), per-part actions | combat-state, turn-order | M1b |
 | attribute-gauge | Battlefield-wide attribute gauge (a battlefield-owned gauge); temporary bonus effect at threshold | gauge | M1b |
 | environment-effects | Random environment effects, applied alongside attribute triggers | trigger-pipeline, rng | M2 |
 | combat-presentation | Events → animation, VFX, SFX, hit-stop; speed-up and skip | command-event (subscribe only), app-foundation | M1b |
