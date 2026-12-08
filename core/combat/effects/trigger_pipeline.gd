@@ -46,20 +46,15 @@ func _drain(session: CombatSession, queue: Array[QueuedEffect], ctx: CommandCont
 		var queued: QueuedEffect = queue.pop_front()
 		executed += 1
 		var results: Array[Dictionary] = []
-		for target: Dictionary in queued.targets:
-			if UnitRef.is_down(session.state, target):
-				continue
-			results.append_array(
-				library.apply(
-					queued.spec.op,
-					session,
-					queued.source,
-					target,
-					queued.spec.amount,
-					queued.spec.status,
-					ctx
+		if EffectLibrary.is_targetless(queued.spec.op):
+			results.append_array(library.apply(queued.spec, session, queued.source, {}, ctx))
+		else:
+			for target: Dictionary in queued.targets:
+				if UnitRef.is_down(session.state, target):
+					continue
+				results.append_array(
+					library.apply(queued.spec, session, queued.source, target, ctx)
 				)
-			)
 		queue.append_array(_reactions(session.state, results))
 
 

@@ -1,9 +1,9 @@
 class_name CombatSession
 extends DebuggableSession
-## One combat: RNG, processor, content, and state. Saved as kind "combat", version 3.
+## One combat: RNG, processor, content, and state. Saved as kind "combat", version 4.
 
 const SAVE_KIND: String = "combat"
-const SAVE_VERSION: int = 3
+const SAVE_VERSION: int = 4
 
 var state: CombatState = CombatState.new()
 var rules: CombatRules
@@ -13,6 +13,11 @@ var proc: CommandProcessor = CommandProcessor.new()
 var pipeline: TriggerPipeline = TriggerPipeline.new()
 ## Trigger ID of each status instance that has one (see Statuses); rebuilt on load, never saved.
 var status_triggers: Dictionary[String, int] = {}
+## Trigger IDs of the gauge triggers (see Gauges); rebuilt on load, never saved.
+var gauge_triggers: Array[int] = []
+## What the current card's gauge_consume removed, for `scale_by: consumed`. A command runs to the
+## end before the next one starts, so it never needs saving.
+var consumed: int = 0
 var _seed: int = 0
 
 
@@ -31,6 +36,7 @@ func _init(run_seed: int, p_registry: ContentRegistry, p_rules: CombatRules) -> 
 func setup(party: Array[Dictionary], enemies: Array[StringName]) -> void:
 	state = CombatSetup.create(registry, party, enemies, rules)
 	Statuses.rebuild_triggers(self)
+	Gauges.rebuild_triggers(self)
 	for ally: AllyState in state.allies:
 		rng.stream(RngStreams.SHUFFLE).shuffle(ally.deck.draw_pile)
 
@@ -56,6 +62,7 @@ func load_dict(d: Dictionary) -> void:
 	_seed = d["rng"]["seed"]
 	rng.load_state(d["rng"])
 	Statuses.rebuild_triggers(self)
+	Gauges.rebuild_triggers(self)
 
 
 func _begin(_cmd: GameCommand, ctx: CommandContext) -> void:

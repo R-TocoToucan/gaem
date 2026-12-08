@@ -173,7 +173,7 @@ func test_version_1_combat_save_migrates_to_current_version() -> void:
 	var v1: SaveResult = SaveCodec.decode(SaveCodec.encode("combat", 1, old))
 	var upgraded: SaveResult = migrations.upgrade(v1)
 	assert_true(upgraded.ok)
-	assert_eq(upgraded.version, 3)
+	assert_eq(upgraded.version, 4)
 	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
 	restored.load_dict(upgraded.data)
 	var enemy: EnemyState = restored.state.enemies[0]

@@ -22,6 +22,10 @@ var draw_penalty_next_round: int = 0
 var energy_penalty_next_round: int = 0
 ## Status instances: {status: String, stacks: int} (see Statuses).
 var statuses: Array[Dictionary] = []
+## Gauge values by gauge ID (see Gauges); every gauge the character owns is present.
+var gauges: Dictionary[String, int] = {}
+var last_stand_uses: int = 0
+var cards_played_round: int = 0
 var deck: DeckState = DeckState.new()
 
 
@@ -42,6 +46,9 @@ func to_dict() -> Dictionary:
 		"draw_penalty_next_round": draw_penalty_next_round,
 		"energy_penalty_next_round": energy_penalty_next_round,
 		"statuses": statuses.duplicate(true),
+		"gauges": gauges.duplicate(),
+		"last_stand_uses": last_stand_uses,
+		"cards_played_round": cards_played_round,
 		"deck": deck.to_dict(),
 	}
 
@@ -62,4 +69,9 @@ func load_dict(d: Dictionary) -> void:
 	draw_penalty_next_round = d["draw_penalty_next_round"]
 	energy_penalty_next_round = d["energy_penalty_next_round"]
 	statuses.assign(d["statuses"].duplicate(true))
+	gauges.clear()
+	for id: String in d["gauges"]:
+		gauges[id] = d["gauges"][id]
+	last_stand_uses = d["last_stand_uses"]
+	cards_played_round = d["cards_played_round"]
 	deck.load_dict(d["deck"])

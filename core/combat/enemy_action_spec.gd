@@ -46,7 +46,7 @@ func validate(registry: ContentRegistry) -> Array[String]:
 			problems.append("effect op '%s' is unknown" % spec.op)
 		if spec.amount < 0:
 			problems.append("effect amount must be >= 0 (is %d)" % spec.amount)
-		var status_issue: String = spec.status_problem(registry)
+		var status_issue: String = spec.ref_problem(registry)
 		if not status_issue.is_empty():
 			problems.append(status_issue)
 		if spec.target != &"":

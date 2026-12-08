@@ -6,6 +6,7 @@ extends RefCounted
 static func register(migrations: Migrations) -> void:
 	migrations.register(CombatSession.SAVE_KIND, 1, _v1_to_v2)
 	migrations.register(CombatSession.SAVE_KIND, 2, _v2_to_v3)
+	migrations.register(CombatSession.SAVE_KIND, 3, _v3_to_v4)
 
 
 ## v1: every part had its own HP. v2: one HP per enemy (the sum) and a stagger per part
@@ -50,4 +51,14 @@ static func _v2_to_v3(data: Dictionary) -> Dictionary:
 		enemy["cancel_next_action"] = false
 		for part: Dictionary in enemy["parts"]:
 			part["statuses"] = []
+	return out
+
+
+## v4 adds gauge values, last-stand uses, and the per-round card count to every ally.
+static func _v3_to_v4(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	for ally: Dictionary in out["state"]["allies"]:
+		ally["gauges"] = {}
+		ally["last_stand_uses"] = 0
+		ally["cards_played_round"] = 0
 	return out

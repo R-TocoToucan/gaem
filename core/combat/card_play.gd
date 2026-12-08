@@ -32,9 +32,14 @@ static func execute(session: CombatSession, cmd: GameCommand, ctx: CommandContex
 	var card: CardDef = session.registry.get_def(ally.deck.cards[instance])
 	ally.energy -= card.cost
 	DeckCycle.discard(ally.deck, instance)
-	ctx.emit_event(
+	ally.cards_played_round += 1
+	session.consumed = 0
+	# Announced so gauges can react before the card's own effects.
+	session.pipeline.announce(
+		session,
 		EventTypes.CARD_PLAYED,
-		{"slot": ally.slot, "instance": instance, "card": String(card.id), "target": target}
+		{"slot": ally.slot, "instance": instance, "card": String(card.id), "target": target},
+		ctx
 	)
 	var source: Dictionary = UnitRef.ally(ally.slot)
 	var queue: Array[QueuedEffect] = []

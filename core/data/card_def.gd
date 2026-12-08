@@ -13,6 +13,8 @@ extends ContentDef
 ## What the player picks when playing: none, ally, or enemy (an enemy part).
 @export var target_kind: StringName = &"none"
 @export var effects: Array[EffectSpec] = []
+## Percent of a gauge's card_played gain this card gives.
+@export var gauge_gain_percent: int = 100
 
 
 func type_prefix() -> StringName:
@@ -23,6 +25,8 @@ func validate(registry: ContentRegistry) -> Array[String]:
 	var problems: Array[String] = super.validate(registry)
 	if cost < 0:
 		problems.append("cost must be >= 0 (is %d)" % cost)
+	if gauge_gain_percent < 0:
+		problems.append("gauge_gain_percent must be >= 0 (is %d)" % gauge_gain_percent)
 	if not registry.has(owner):
 		problems.append("owner '%s' does not exist" % owner)
 	elif registry.get_def(owner).type_prefix() != &"character":
@@ -47,7 +51,7 @@ func validate(registry: ContentRegistry) -> Array[String]:
 			problems.append("effect op '%s' is unknown" % spec.op)
 		if spec.amount < 0:
 			problems.append("effect amount must be >= 0 (is %d)" % spec.amount)
-		var status_issue: String = spec.status_problem(registry)
+		var status_issue: String = spec.ref_problem(registry)
 		if not status_issue.is_empty():
 			problems.append(status_issue)
 		if not EffectTargets.ALL.has(spec.target):
