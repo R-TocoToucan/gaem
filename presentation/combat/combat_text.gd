@@ -46,9 +46,9 @@ static func intent_text(session: CombatSession, unit: Dictionary) -> String:
 	var part: PartState = UnitRef.unit_state(session.state, unit)
 	if part.intent.is_empty():
 		return ""
-	var enemy: EnemyState = session.state.enemies[unit["enemy"]]
-	var def: EnemyDef = session.registry.get_def(enemy.enemy)
-	var action: EnemyActionSpec = def.parts[unit["part"]].actions[part.intent["action"]]
+	var action: EnemyActionSpec = EnemyBrain.intent_action(session, unit)
+	if action.idle:
+		return Loc.text("UI_COMBAT_IDLE")
 	var targets: PackedStringArray = []
 	match action.target_rule:
 		EnemyActionSpec.SELF:

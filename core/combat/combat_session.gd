@@ -1,9 +1,9 @@
 class_name CombatSession
 extends DebuggableSession
-## One combat: RNG, processor, content, and state. Saved as kind "combat", version 1.
+## One combat: RNG, processor, content, and state. Saved as kind "combat", version 2.
 
 const SAVE_KIND: String = "combat"
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 
 var state: CombatState = CombatState.new()
 var rules: CombatRules
@@ -22,6 +22,7 @@ func _init(run_seed: int, p_registry: ContentRegistry, p_rules: CombatRules) -> 
 	proc.register(CommandTypes.COMBAT_BEGIN, _begin)
 	proc.register(CommandTypes.TURN_END, _turn_end)
 	proc.register(CommandTypes.CARD_PLAY, _card_play)
+	pipeline.register(BreakTrigger.new())
 
 
 ## Builds the state from content and shuffles every draw pile once (slot order, shuffle stream).

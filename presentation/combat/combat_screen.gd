@@ -205,8 +205,8 @@ func _draw_enemies() -> void:
 		for i: int in e.parts.size():
 			var part: PartState = e.parts[i]
 			var ref: Dictionary = UnitRef.enemy_part(e.index, i)
-			var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _vitals(part)]
-			if part.hp <= 0:
+			var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _vitals(e, part)]
+			if e.hp <= 0:
 				lines.append(Loc.text("UI_COMBAT_DOWN"))
 			else:
 				var intent: String = CombatText.intent_text(_session, ref)
@@ -219,7 +219,7 @@ func _draw_allies() -> void:
 	_clear(_ally_row)
 	for a: AllyState in _session.state.allies:
 		var ref: Dictionary = UnitRef.ally(a.slot)
-		var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _vitals(a)]
+		var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _ally_vitals(a)]
 		lines.append(Loc.text("UI_COMBAT_ENERGY", {"amount": a.energy}))
 		if a.hp <= 0:
 			lines.append(Loc.text("UI_COMBAT_DOWN"))
@@ -227,7 +227,20 @@ func _draw_allies() -> void:
 		_ally_row.add_child(_unit_panel("\n".join(lines), ref, acting))
 
 
-func _vitals(unit: Object) -> String:
+## Shared enemy HP and the part's own shield and stagger.
+func _vitals(e: EnemyState, part: PartState) -> String:
+	var text: String = Loc.text("UI_COMBAT_HP", {"hp": e.hp, "max": e.max_hp})
+	if part.shield > 0:
+		text += "  " + Loc.text("UI_COMBAT_SHIELD", {"amount": part.shield})
+	var stagger: String = Loc.text(
+		"UI_COMBAT_STAGGER", {"stagger": part.stagger, "max": part.max_stagger}
+	)
+	if part.broken:
+		stagger += " " + Loc.text("UI_COMBAT_BROKEN")
+	return "\n".join([text, stagger])
+
+
+func _ally_vitals(unit: AllyState) -> String:
 	var text: String = Loc.text("UI_COMBAT_HP", {"hp": unit.hp, "max": unit.max_hp})
 	if unit.shield > 0:
 		text += "  " + Loc.text("UI_COMBAT_SHIELD", {"amount": unit.shield})

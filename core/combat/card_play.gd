@@ -70,4 +70,4 @@ static func is_valid_target(state: CombatState, kind: StringName, target: Varian
 		return false
 	if e < 0 or e >= state.enemies.size() or p < 0 or p >= state.enemies[e].parts.size():
 		return false
-	return state.enemies[e].parts[p].hp > 0
+	return state.enemies[e].hp > 0

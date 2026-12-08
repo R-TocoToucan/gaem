@@ -32,7 +32,7 @@ func _card(id: StringName = &"card.hero_slash") -> CardDef:
 func _part(id: StringName) -> PartDef:
 	var p: PartDef = PartDef.new()
 	p.id = id
-	p.max_hp = 5
+	p.max_stagger = 5
 	p.speed_min = 1
 	p.speed_max = 2
 	var effect: EffectSpec = EffectSpec.new()
@@ -48,6 +48,7 @@ func _part(id: StringName) -> PartDef:
 func _enemy(id: StringName = &"enemy.slime") -> EnemyDef:
 	var e: EnemyDef = EnemyDef.new()
 	e.id = id
+	e.max_hp = 3
 	e.parts = [_part(&"part.body")]
 	return e
 
@@ -234,12 +235,12 @@ func test_enemy_and_part_checks() -> void:
 
 	e = _enemy()
 	var weak: PartDef = _part(&"part.body")
-	weak.max_hp = 0
+	weak.max_stagger = 0
 	weak.speed_min = 4
 	weak.speed_max = 1
 	e.parts = [weak]
 	var problems: Array[String] = e.validate(reg)
-	assert_true(_has_problem(problems, "max_hp must be > 0"))
+	assert_true(_has_problem(problems, "max_stagger must be > 0"))
 	assert_true(_has_problem(problems, "speed_min"))
 
 	e = _enemy()

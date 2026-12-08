@@ -34,11 +34,18 @@ static func unit_state(state: CombatState, ref: Dictionary) -> Object:
 	return state.enemies[ref["enemy"]].parts[ref["part"]]
 
 
+## Who holds the unit's HP: the ally itself, or the enemy a part belongs to (shared HP).
+static func hp_holder(state: CombatState, ref: Dictionary) -> Object:
+	if is_ally(ref):
+		return unit_state(state, ref)
+	return state.enemies[ref["enemy"]]
+
+
 static func hp(state: CombatState, ref: Dictionary) -> int:
-	return unit_state(state, ref).hp
+	return hp_holder(state, ref).hp
 
 
-## A unit at 0 HP is down and skipped.
+## A unit at 0 HP is down and skipped (an enemy's parts are down when the enemy is).
 static func is_down(state: CombatState, ref: Dictionary) -> bool:
 	return hp(state, ref) <= 0
 

@@ -10,6 +10,8 @@ const DRAW_NEXT_ROUND: StringName = &"draw_next_round"
 const DELAY: StringName = &"delay"
 const HASTE_NEXT_ROUND: StringName = &"haste_next_round"
 const SLOW_NEXT_ROUND: StringName = &"slow_next_round"
+## Internal: applies a broken part's results. Used by BreakTrigger, never by content.
+const BREAK_APPLY: StringName = &"break_apply"
 const OPS: Array[StringName] = [
 	DAMAGE, SHIELD, HEAL, DRAW_NEXT_ROUND, DELAY, HASTE_NEXT_ROUND, SLOW_NEXT_ROUND
 ]
@@ -26,6 +28,7 @@ func _init() -> void:
 	_ops[DELAY] = _delay
 	_ops[HASTE_NEXT_ROUND] = _haste
 	_ops[SLOW_NEXT_ROUND] = _slow
+	_ops[BREAK_APPLY] = _break_apply
 
 
 static func is_op(op: StringName) -> bool:
@@ -49,10 +52,12 @@ func _damage(
 	session: CombatSession, source: Dictionary, target: Dictionary, amount: int, ctx: CommandContext
 ) -> Array[Dictionary]:
 	var unit: Object = UnitRef.unit_state(session.state, target)
-	var blocked: int = mini(unit.shield, amount)
+	var holder: Object = UnitRef.hp_holder(session.state, target)
+	var scaled: int = _scaled_damage(session.state, source, target, amount)
+	var blocked: int = mini(unit.shield, scaled)
 	unit.shield -= blocked
-	var dealt: int = mini(unit.hp, amount - blocked)
-	unit.hp -= dealt
+	var dealt: int = mini(holder.hp, scaled - blocked)
+	holder.hp -= dealt
 	var results: Array[Dictionary] = []
 	_emit(
 		results,
@@ -60,9 +65,60 @@ func _damage(
 		EventTypes.DAMAGE_DEALT,
 		{"source": source, "target": target, "amount": dealt, "blocked": blocked}
 	)
-	if dealt > 0 and unit.hp == 0:
-		_emit(results, ctx, EventTypes.UNIT_DOWN, {"unit": target})
+	if dealt > 0 and not UnitRef.is_ally(target):
+		_stagger(session.state, target, dealt, results, ctx)
+	if dealt > 0 and holder.hp == 0:
+		_down(session.state, target, results, ctx)
 	return results
+
+
+## base x (100 + attacker bonuses - penalties) / 100, then x (100 + target vulnerability) / 100.
+## Integer division, never below 0. Statuses and kits add their percentages here.
+static func _scaled_damage(
+	state: CombatState, source: Dictionary, target: Dictionary, base: int
+) -> int:
+	var bonus: int = 0
+	if source.get("side") == UnitRef.ENEMY:
+		bonus -= UnitRef.unit_state(state, source).modifier_percent(BreakSpec.WEAKEN)
+	var vulnerability: int = 0
+	if not UnitRef.is_ally(target):
+		for part: PartState in state.enemies[target["enemy"]].parts:
+			vulnerability += part.modifier_percent(BreakSpec.EXPOSE)
+	var out: int = base * maxi(0, 100 + bonus) / 100
+	return out * maxi(0, 100 + vulnerability) / 100
+
+
+func _stagger(
+	state: CombatState,
+	target: Dictionary,
+	dealt: int,
+	results: Array[Dictionary],
+	ctx: CommandContext
+) -> void:
+	var part: PartState = UnitRef.unit_state(state, target)
+	var lowered: int = mini(part.stagger, dealt)
+	if lowered == 0:
+		return
+	part.stagger -= lowered
+	_emit(
+		results,
+		ctx,
+		EventTypes.PART_STAGGERED,
+		{"target": target, "amount": lowered, "stagger_left": part.stagger}
+	)
+	if part.stagger == 0:
+		_emit(results, ctx, EventTypes.PART_BROKEN, {"target": target})
+
+
+## The enemy is out of HP: every one of its parts goes down.
+func _down(
+	state: CombatState, target: Dictionary, results: Array[Dictionary], ctx: CommandContext
+) -> void:
+	if UnitRef.is_ally(target):
+		_emit(results, ctx, EventTypes.UNIT_DOWN, {"unit": target})
+		return
+	for i: int in state.enemies[target["enemy"]].parts.size():
+		_emit(results, ctx, EventTypes.UNIT_DOWN, {"unit": UnitRef.enemy_part(target["enemy"], i)})
 
 
 func _shield(
@@ -85,12 +141,23 @@ func _heal(
 	amount: int,
 	ctx: CommandContext
 ) -> Array[Dictionary]:
-	var unit: Object = UnitRef.unit_state(session.state, target)
+	var unit: Object = UnitRef.hp_holder(session.state, target)
 	var healed: int = mini(amount, unit.max_hp - unit.hp)
 	unit.hp += healed
 	var results: Array[Dictionary] = []
 	_emit(results, ctx, EventTypes.HEALED, {"target": target, "amount": healed})
 	return results
+
+
+func _break_apply(
+	session: CombatSession,
+	_source: Dictionary,
+	target: Dictionary,
+	_amount: int,
+	ctx: CommandContext
+) -> Array[Dictionary]:
+	PartBreaks.apply(session, target, ctx)
+	return []
 
 
 func _draw_next_round(

@@ -108,7 +108,7 @@ func test_enemy_damage_can_end_the_combat() -> void:
 func test_part_with_no_actions_is_invalid_content() -> void:
 	var part: PartDef = PartDef.new()
 	part.id = &"part.x"
-	part.max_hp = 1
+	part.max_stagger = 1
 	assert_true(part.validate(_registry).size() > 0)
 	var action: EnemyActionSpec = EnemyActionSpec.new()
 	var effect: EffectSpec = EffectSpec.new()
