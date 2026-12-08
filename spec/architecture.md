@@ -1,6 +1,6 @@
-# Architecture v0.2
+# Architecture v0.3
 
-> Based on design doc v0.4. Splits the whole game into modules and lays out dependencies and milestone placement. Module IDs are used verbatim in specs, plans, and issues.
+> Based on design doc v0.5. Splits the whole game into modules and lays out dependencies and milestone placement. Module IDs are used verbatim in specs, plans, and issues.
 > Reflects the v0.1 review (section 7) and the decision to build the app foundation first. A Korean copy lives in Notion ("전체 설계도 v0.2"); this file is the source of truth.
 
 ## 1. Design principles
@@ -80,13 +80,14 @@ Build only the skeleton. No visible options screen and no real translations.
 | card-resolution | Card play validation (cost, target), effect execution, keyword trigger registration | trigger-pipeline, turn-order, deck-cycle | M1a |
 | enemy-ai | Enemy action choice and intent display, per-part patterns | turn-order, effect-library | M1a |
 | combat-ui | Hand, targeting, speed-order timeline, enemy intents (text and rectangles in M1a) | controller-slots, app-foundation | M1a |
-| status-system | Status-effect stacking, duration, trigger skeleton (concrete list added as data) | trigger-pipeline | M1b |
-| item-effects | Register equipment and relic rule changes as triggers | trigger-pipeline | M1b |
-| character-kit | Character-specific skills and passives; trigger conditions (deck refill, etc.) as config | trigger-pipeline | M1b |
+| status-system | Status-effect stacking, duration, triggers; the M1b list is the one the sample content uses (data) | trigger-pipeline | M1b |
+| item-effects | Register equipment and relic rule changes as triggers | trigger-pipeline | M2 |
+| gauge | Generic counter owned by a character or the battlefield: gain/decay rules, tiers, max event, reset (data) | trigger-pipeline | M1b |
+| character-kit | Character-specific rules built on gauges and triggers (tier effects, max event, last stand) | gauge, trigger-pipeline | M1b |
 | knockout | Knockout check (immediately at 0 HP), in-combat revive | combat-state, trigger-pipeline | M1b |
-| part-system | Enemy parts: separate HP, disable (including stun), per-part actions | combat-state, turn-order | M1b |
-| attribute-gauge | Battlefield-wide attribute gauge; temporary bonus effect at threshold | trigger-pipeline | M1b |
-| environment-effects | Random environment effects, applied alongside attribute triggers | trigger-pipeline, rng | M1b |
+| part-system | Enemy parts: one shared HP per enemy, per-part stagger, break results (disable, destroy, weaken, expose), per-part actions | combat-state, turn-order | M1b |
+| attribute-gauge | Battlefield-wide attribute gauge (a battlefield-owned gauge); temporary bonus effect at threshold | gauge | M1b |
+| environment-effects | Random environment effects, applied alongside attribute triggers | trigger-pipeline, rng | M2 |
 | combat-presentation | Events → animation, VFX, SFX, hit-stop; speed-up and skip | command-event (subscribe only), app-foundation | M1b |
 
 ### L2 Run (M2)
@@ -137,7 +138,8 @@ Build only the skeleton. No visible options screen and no real translations.
 |---|---|---|
 | M0 | Tests run; title ↔ empty game screen (complete) | All of L0 |
 | M1a | One full combat with text and rectangles only (complete) | L1 modules marked M1a |
-| M1b | Combat with parts, attribute gauge, status effects, presentation, reward screen. 3 allies × 9 cards, 2 enemy types (one with 2 parts), 1 attribute | L1 modules marked M1b, reward (stand-in) |
+| M1b-1 | Combat rules with the sample content: shared-HP parts, statuses, gauges and character kits, card keywords, knockout. 3 sample characters (9-card starter decks + reward pools as data), 7 sample enemies incl. a 2-part elite and a 4-part boss | part-system, status-system, gauge, character-kit, knockout, card keywords (card-resolution), sample content |
+| M1b-2 | Attribute gauge skeleton (1 placeholder attribute), minimal presentation, reward screen (stand-in) | attribute-gauge, combat-presentation, reward (stand-in) |
 | M2 | One-act run (3 node sets + boss), mid-run save | All of L2 |
 | M3 | Full run, meta unlocks, content pipeline, balance simulation | All of L3 |
 | M4 | Co-op multiplayer run (up to 3 players), shared swap-node records | net-session, backend-services |
@@ -169,6 +171,11 @@ Build only the skeleton. No visible options screen and no real translations.
 
 ## 7. Change log
 
+- **v0.3 (2026-12-08)**
+  - Design doc v0.5: parts share one HP per enemy and have stagger; break results per boss.
+  - Split M1b into M1b-1 (rules + sample content) and M1b-2 (attribute skeleton, presentation, reward).
+  - Added the gauge module (shared by character-kit and attribute-gauge). Card keywords stay in card-resolution and effect-library.
+  - Moved item-effects and environment-effects to M2 (no design yet).
 - **v0.2 (2026-12-01)**
   - Added app-foundation to L0 (skeleton for resolution, audio buses, input actions, string table, UI theme, settings save, scene flow). The former settings-input shrank into options-ui and localization into translation, both kept in L5.
   - Added sentence-assembly rules (3.2).
