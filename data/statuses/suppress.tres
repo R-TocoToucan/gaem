@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 behavior = &"next_attack_percent"
+stack_role = &"power"
 stacking = &"add"
 expiry = &"consumed"
 percent = -10

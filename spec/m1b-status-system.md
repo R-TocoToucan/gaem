@@ -18,9 +18,20 @@ Gameplay rules: happy-path tests. Stacking and expiry order affect determinism: 
 | `holder` | `unit` (an ally or a part) or `enemy` (the whole enemy, for statuses that must not reset per part) |
 | `stacking` | `add` (stacks add up to `max_stacks`) or `refresh` (keep the larger value) |
 | `max_stacks` | Cap; 0 = no cap |
+| `stack_role` | What stacks mean (below) |
 | `expiry` | `round_end` (lose 1 stack per round end), `consumed` (removed when its behavior fires), `combat` (until combat end) |
 | `percent`, `amount` | Behavior numbers |
 | `thresholds` | Int list, for `paralysis` only |
+
+`stack_role`:
+
+| Role | Effect | Stacks fall |
+| --- | --- | --- |
+| `power` | value × stacks | per `expiry` |
+| `rounds` | value (flat) | lose 1 at each holder round end; removed at 0 |
+| `uses` | value (flat) | lose 1 each time the behavior fires; removed at 0 |
+
+"value" is `percent` or `amount`. `rounds` requires `expiry: round_end` and `uses` requires `expiry: consumed` (validated). `uses` is only for `next_attack_percent` and `taunt`; `paralysis` is always `power`.
 
 Status instances live on `AllyState`, `PartState`, or `EnemyState` as `{status: StringName, stacks: int}` lists, saved with the state.
 
@@ -55,23 +66,24 @@ Percentages from every source add up, then apply in the two hooks defined in par
 
 ## 4. Sample statuses (data, placeholders)
 
-| ID | behavior | Numbers |
+| ID | behavior | Numbers (role) |
 | --- | --- | --- |
-| `status.shock` (감전) | damage_over_time | 4 per stack, `add`, max 5, `combat` |
-| `status.paralysis` (마비) | paralysis | thresholds 3, 5, 7, holder `enemy` |
-| `status.weak` (약화) | outgoing_percent | −25, round_end |
-| `status.vulnerable` (취약) | incoming_percent | +25, round_end |
-| `status.poison` (지속 피해) | damage_over_time | amount per stack from the card, round_end |
-| `status.suppress` (다음 공격 피해 감소) | next_attack_percent | −10 per stack (cards apply 1–6 stacks), consumed |
-| `status.aim` (조준) | next_attack_percent | +50, consumed |
-| `status.empower` (공격 버프) | outgoing_percent | +10 per stack, round_end |
-| `status.taunt` (도발) | taunt | consumed or round_end |
+| `status.shock` (감전) | damage_over_time | `power`: 4 per stack, `add`, max 5, `combat` |
+| `status.paralysis` (마비) | paralysis | `power`: thresholds 3, 5, 7, holder `enemy` |
+| `status.weak` (약화) | outgoing_percent | `rounds`: −25 flat, `round_end` |
+| `status.vulnerable` (취약) | incoming_percent | `rounds`: +25 flat, `round_end` |
+| `status.poison` (지속 피해) | damage_over_time | `rounds`: 7 flat (placeholder), `round_end` |
+| `status.suppress` (다음 공격 피해 감소) | next_attack_percent | `power`: −10 per stack (cards apply 1–6 stacks), `consumed` |
+| `status.aim` (조준) | next_attack_percent | `uses`: +50 flat, `consumed` |
+| `status.empower` (공격 버프) | outgoing_percent | `rounds`: +10 flat, `round_end` |
+| `status.taunt` (도발) | taunt | `rounds`: `round_end` (a `uses` taunt is consumed after one forced attack) |
 
 Speed changes use the existing ops (`delay`, `slow_next_round`, `haste_next_round`); no status needed.
 
 ## 5. Tests
 
 - `tests/unit/test_status_system.gd` (happy path): 감전 deals damage at round end; 취약 raises damage taken; 다음 공격 피해 감소 is used up by one attack; 도발 forces a single-target enemy attack; 마비 cancels at 3, then needs 5.
+- `tests/unit/test_status_system.gd` (stack_role): weak with 2 stacks (`rounds`) gives −25% for two rounds, then is removed.
 - Ordering: two damage-over-time statuses on two units resolve in unit order before shields are removed.
 
 ## 6. Completion criteria

@@ -25,7 +25,7 @@ func react(event: Dictionary) -> Array[QueuedEffect]:
 		if held <= 0:
 			return []
 		spec.op = EffectLibrary.DAMAGE
-		spec.amount = _def.amount * held
+		spec.amount = Statuses.dot_amount(_state, source, _def)
 		# No attacker: damage-over-time ignores outgoing percentages.
 		return [QueuedEffect.new(spec, {}, [source] as Array[Dictionary])]
 	var payload: Dictionary = event["payload"]

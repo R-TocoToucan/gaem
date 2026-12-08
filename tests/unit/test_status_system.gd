@@ -16,6 +16,17 @@ func before_each() -> void:
 	_registry.add(_status(&"status.fx_vulnerable", StatusDef.INCOMING_PERCENT, {"percent": 25}))
 	_registry.add(
 		_status(
+			&"status.fx_weak",
+			StatusDef.OUTGOING_PERCENT,
+			{
+				"percent": -25,
+				"stack_role": StatusDef.ROLE_ROUNDS,
+				"expiry": StatusDef.EXPIRY_ROUND_END
+			}
+		)
+	)
+	_registry.add(
+		_status(
 			&"status.fx_suppress",
 			StatusDef.NEXT_ATTACK_PERCENT,
 			{"percent": -10, "expiry": StatusDef.EXPIRY_CONSUMED}
@@ -192,3 +203,17 @@ func test_removing_a_status_unregisters_its_trigger() -> void:
 	assert_eq(_ctx_count(EventTypes.STATUS_REMOVED), 1)
 	_finish_round(1)
 	assert_eq(_s.state.enemies[0].hp, 500)
+
+
+func test_weak_with_two_stacks_lasts_two_rounds_then_is_removed() -> void:
+	var me: Dictionary = UnitRef.ally(0)
+	_apply(&"status.fx_weak", 2, me)
+	for round_number: int in [1, 2]:
+		var before: int = _s.state.enemies[0].hp
+		_run(EffectLibrary.DAMAGE, 100, &"", me, _enemy_part())
+		assert_eq(before - _s.state.enemies[0].hp, 75, "round %d" % round_number)
+		_finish_round(round_number)
+	assert_true(_s.state.allies[0].statuses.is_empty())
+	var after: int = _s.state.enemies[0].hp
+	_run(EffectLibrary.DAMAGE, 100, &"", me, _enemy_part())
+	assert_eq(after - _s.state.enemies[0].hp, 100)

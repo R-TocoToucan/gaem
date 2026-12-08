@@ -129,18 +129,18 @@ static func outgoing_percent(session: CombatSession, unit: Dictionary) -> int:
 				def.behavior == StatusDef.OUTGOING_PERCENT
 				or def.behavior == StatusDef.NEXT_ATTACK_PERCENT
 			):
-				total += def.percent * instance["stacks"]
+				total += def.percent * _weight(def, instance)
 	return total
 
 
-## A unit's damage taken, in percent (not multiplied by stacks).
+## A unit's damage taken, in percent.
 static func incoming_percent(session: CombatSession, unit: Dictionary) -> int:
 	var total: int = 0
 	for list: Array[Dictionary] in _lists_of(session.state, unit):
 		for instance: Dictionary in list:
 			var def: StatusDef = session.registry.get_def(StringName(instance["status"]))
-			if def.behavior == StatusDef.INCOMING_PERCENT and instance["stacks"] > 0:
-				total += def.percent
+			if def.behavior == StatusDef.INCOMING_PERCENT:
+				total += def.percent * _weight(def, instance)
 	return total
 
 
@@ -167,14 +167,20 @@ static func end_action(
 			return
 
 
-## Removes the unit's `consumed` statuses of `behavior`.
+## `behavior` fired for the unit: `uses` statuses lose a stack, consumed `power` ones go.
 static func consume(
 	session: CombatSession, unit: Dictionary, behavior: StringName, ctx: CommandContext
 ) -> void:
 	for list: Array[Dictionary] in _lists_of(session.state, unit):
 		for i: int in range(list.size() - 1, -1, -1):
 			var def: StatusDef = session.registry.get_def(StringName(list[i]["status"]))
-			if def.behavior == behavior and def.expiry == StatusDef.EXPIRY_CONSUMED:
+			if def.behavior != behavior:
+				continue
+			if def.stack_role == StatusDef.ROLE_USES:
+				list[i]["stacks"] -= 1
+				if list[i]["stacks"] <= 0:
+					_drop(session, list, i, unit, def, ctx, [] as Array[Dictionary])
+			elif def.expiry == StatusDef.EXPIRY_CONSUMED:
 				_drop(session, list, i, unit, def, ctx, [] as Array[Dictionary])
 
 
@@ -216,6 +222,18 @@ static func _drop(
 	var payload: Dictionary = {"target": unit, "status": String(def.id)}
 	ctx.emit_event(EventTypes.STATUS_REMOVED, payload)
 	results.append({"type": EventTypes.STATUS_REMOVED, "payload": payload})
+
+
+## How many times the status' value counts: its stacks for `power`, else once.
+static func _weight(def: StatusDef, instance: Dictionary) -> int:
+	if def.stack_role == StatusDef.ROLE_POWER:
+		return instance["stacks"]
+	return 1 if instance["stacks"] > 0 else 0
+
+
+## Damage over time per round end.
+static func dot_amount(state: CombatState, unit: Dictionary, def: StatusDef) -> int:
+	return def.amount * _weight(def, _instance(state, unit, def))
 
 
 static func _find(list: Array[Dictionary], status: StringName) -> int:

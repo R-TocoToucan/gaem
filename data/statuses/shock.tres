@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 behavior = &"damage_over_time"
+stack_role = &"power"
 stacking = &"add"
 expiry = &"combat"
 max_stacks = 5

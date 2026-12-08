@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 behavior = &"damage_over_time"
+stack_role = &"rounds"
 stacking = &"add"
 expiry = &"round_end"
-amount = 1
+amount = 7
 id = &"status.poison"

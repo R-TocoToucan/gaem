@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 behavior = &"incoming_percent"
+stack_role = &"rounds"
 stacking = &"refresh"
 expiry = &"round_end"
 percent = 25

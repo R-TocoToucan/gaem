@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 behavior = &"taunt"
+stack_role = &"rounds"
 stacking = &"refresh"
 expiry = &"round_end"
 id = &"status.taunt"

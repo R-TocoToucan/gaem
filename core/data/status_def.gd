@@ -26,7 +26,15 @@ const EXPIRY_ROUND_END: StringName = &"round_end"
 const EXPIRY_CONSUMED: StringName = &"consumed"
 const EXPIRY_COMBAT: StringName = &"combat"
 
+## How stacks count. `power`: effect = value x stacks, falling per `expiry`. `rounds`: effect = value
+## (flat), lose 1 stack at each holder round end. `uses`: effect = value (flat), lose 1 stack each
+## time the behavior fires. Rounds and uses need the matching expiry (round_end / consumed).
+const ROLE_POWER: StringName = &"power"
+const ROLE_ROUNDS: StringName = &"rounds"
+const ROLE_USES: StringName = &"uses"
+
 @export var behavior: StringName = &""
+@export var stack_role: StringName = ROLE_POWER
 @export var holder: StringName = HOLDER_UNIT
 @export var stacking: StringName = STACK_ADD
 ## 0 = no cap.
@@ -59,6 +67,16 @@ func validate(registry: ContentRegistry) -> Array[String]:
 		problems.append("stacking '%s' must be add or refresh" % stacking)
 	if expiry != EXPIRY_ROUND_END and expiry != EXPIRY_CONSUMED and expiry != EXPIRY_COMBAT:
 		problems.append("expiry '%s' must be round_end, consumed, or combat" % expiry)
+	if stack_role == ROLE_ROUNDS and expiry != EXPIRY_ROUND_END:
+		problems.append("stack_role rounds needs expiry round_end")
+	elif stack_role == ROLE_USES and expiry != EXPIRY_CONSUMED:
+		problems.append("stack_role uses needs expiry consumed")
+	elif stack_role != ROLE_POWER and stack_role != ROLE_ROUNDS and stack_role != ROLE_USES:
+		problems.append("stack_role '%s' must be power, rounds, or uses" % stack_role)
+	if stack_role == ROLE_USES and behavior != NEXT_ATTACK_PERCENT and behavior != TAUNT:
+		problems.append("stack_role uses is only for next_attack_percent and taunt")
+	if behavior == PARALYSIS and stack_role != ROLE_POWER:
+		problems.append("paralysis must have stack_role power")
 	if max_stacks < 0:
 		problems.append("max_stacks must be >= 0 (is %d)" % max_stacks)
 	if behavior == DAMAGE_OVER_TIME and amount <= 0:
