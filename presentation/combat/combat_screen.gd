@@ -176,7 +176,7 @@ func _select_card(index: int) -> void:
 		return
 	var instance: int = hand[index]
 	var card: CardDef = _card_of(instance)
-	if _current_ally().energy < card.cost:
+	if not _available(instance):
 		return
 	if card.target_kind == EffectTargets.KIND_NONE:
 		_play(instance, {})
@@ -193,10 +193,30 @@ func _on_unit_input(event: InputEvent, ref: Dictionary) -> void:
 		_play(_selected, ref)
 
 
+## An installed banner stays in hand; playing it again means activating it.
 func _play(instance: int, target: Dictionary) -> void:
 	_selected = -1
 	var slot: int = _session.state.current["slot"]
-	_submit(GameCommand.new(CommandTypes.CARD_PLAY, slot, {"instance": instance, "target": target}))
+	var type: StringName = (
+		CommandTypes.BANNER_ACTIVATE if _installed(instance) else CommandTypes.CARD_PLAY
+	)
+	_submit(GameCommand.new(type, slot, {"instance": instance, "target": target}))
+
+
+func _installed(instance: int) -> bool:
+	return Banners.installed_round(_current_ally(), instance) >= 0
+
+
+## Enough energy and, for an installed banner, not the round it was installed in.
+func _available(instance: int) -> bool:
+	var ally: AllyState = _current_ally()
+	var card: CardDef = _card_of(instance)
+	if not _installed(instance):
+		return ally.energy >= card.cost
+	return (
+		ally.energy >= card.active_cost
+		and Banners.installed_round(ally, instance) != _session.state.round
+	)
 
 
 func _on_end_turn_pressed() -> void:
@@ -238,7 +258,18 @@ func _refresh() -> void:
 	_draw_hand()
 	_end_turn.text = Loc.text("UI_COMBAT_END_TURN")
 	_end_turn.disabled = not _can_act()
-	_speed_label.text = Loc.text("UI_COMBAT_SPEED", {"speed": _playback.speed})
+	_speed_label.text = (
+		"  "
+		. join(
+			[
+				Loc.text(
+					"UI_COMBAT_SPEED",
+					{"speed": _playback.speed, "key": _key_text(InputActions.PLAYBACK_SPEED)}
+				),
+				Loc.text("UI_COMBAT_SKIP", {"key": _key_text(InputActions.PLAYBACK_SKIP)}),
+			]
+		)
+	)
 	var over: bool = (
 		(state.phase == CombatState.PHASE_WON or state.phase == CombatState.PHASE_LOST)
 		and not _playback.busy()
@@ -249,6 +280,14 @@ func _refresh() -> void:
 			"UI_COMBAT_WON" if state.phase == CombatState.PHASE_WON else "UI_COMBAT_LOST"
 		)
 		_to_title.text = Loc.text("UI_COMBAT_TO_TITLE")
+
+
+## The first key bound to `action`, as the player's keymap shows it.
+func _key_text(action: StringName) -> String:
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			return (event as InputEventKey).as_text_physical_keycode()
+	return ""
 
 
 func _clear(row: Control) -> void:
@@ -359,8 +398,10 @@ func _draw_hand() -> void:
 		var instance: int = ally.deck.hand[i]
 		var card: CardDef = _card_of(instance)
 		var button: Button = Button.new()
-		button.text = CombatText.card_text(card)
-		button.disabled = ally.energy < card.cost or _playback.busy()
+		button.text = (
+			CombatText.banner_text(card) if _installed(instance) else CombatText.card_text(card)
+		)
+		button.disabled = not _available(instance) or _playback.busy()
 		if instance == _selected:
 			button.modulate = HIGHLIGHT
 		button.pressed.connect(_select_card.bind(i))

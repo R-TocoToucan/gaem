@@ -142,7 +142,9 @@ ENEMY_SAMPLE_PSYCHIC_DOPPELGANGER_NAME,몽상가의 분신,Psychic Doppelganger
 ENEMY_SAMPLE_TWINHEAD_SPIDER_NAME,실잣는 쌍두거미,Twinhead Spider
 ENEMY_SAMPLE_ANCIENT_GOLEM_NAME,고대 골렘,Ancient Golem
 ATTRIBUTE_SAMPLE_LIGHTNING_NAME,번개,Lightning
-UI_COMBAT_SPEED,속도 ×{speed},Speed x{speed}
+UI_COMBAT_SPEED,속도 ×{speed} ({key}),Speed x{speed} ({key})
+UI_COMBAT_SKIP,건너뛰기 ({key}),Skip ({key})
+UI_COMBAT_BANNER_INSTALLED,[설치됨],[Installed]
 UI_FLOAT_DAMAGE,-{amount},-{amount}
 UI_FLOAT_BLOCKED,막음 {amount},Blocked {amount}
 UI_FLOAT_SHIELD,+{amount},+{amount}
