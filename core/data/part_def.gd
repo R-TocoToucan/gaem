@@ -14,7 +14,6 @@ extends ContentDef
 @export var broken_actions: Array[EnemyActionSpec] = []
 ## Rounds until stagger refills after a break; 0 = never.
 @export var recover_after_rounds: int = 0
-@export var actions_per_round: int = 1
 
 
 func type_prefix() -> StringName:
@@ -27,8 +26,6 @@ func validate(registry: ContentRegistry) -> Array[String]:
 		problems.append("max_stagger must be > 0 (is %d)" % max_stagger)
 	if recover_after_rounds < 0:
 		problems.append("recover_after_rounds must be >= 0 (is %d)" % recover_after_rounds)
-	if actions_per_round < 1:
-		problems.append("actions_per_round must be >= 1 (is %d)" % actions_per_round)
 	if speed_min > speed_max:
 		problems.append("speed_min (%d) must be <= speed_max (%d)" % [speed_min, speed_max])
 	if actions.is_empty():

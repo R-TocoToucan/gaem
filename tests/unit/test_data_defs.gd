@@ -222,13 +222,10 @@ func test_card_token_checks() -> void:
 	var c: CardDef = _card(&"card.other")
 	c.rarity = &"Rare!"
 	c.keywords = [&"ok_word", &"Bad Word"]
-	c.tags = [&"fine", &"NOPE"]
 	var problems: Array[String] = c.validate(reg)
 	assert_true(_has_problem(problems, "rarity 'Rare!'"))
 	assert_true(_has_problem(problems, "keyword 'Bad Word'"))
-	assert_true(_has_problem(problems, "tag 'NOPE'"))
 	assert_false(_has_problem(problems, "ok_word"))
-	assert_false(_has_problem(problems, "'fine'"))
 
 
 func test_enemy_and_part_checks() -> void:

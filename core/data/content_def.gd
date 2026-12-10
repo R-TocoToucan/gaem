@@ -5,8 +5,6 @@ extends Resource
 
 ## Fixed ID in the form "<type>.<name>", e.g. card.knight_strike. Never changes once merged.
 @export var id: StringName = &""
-## Free-form filter tags (e.g. starter, boss). Lowercase letters, digits, underscore.
-@export var tags: Array[StringName] = []
 
 
 ## "card" for CardDef, etc. Overridden by each subclass.
@@ -22,9 +20,6 @@ func name_key() -> String:
 ## Subclass hook: every problem found, empty if valid. Subclasses call super() and append.
 func validate(_registry: ContentRegistry) -> Array[String]:
 	var problems: Array[String] = []
-	for tag: StringName in tags:
-		if not is_token(String(tag)):
-			problems.append("tag '%s' must match [a-z0-9_]+" % tag)
 	return problems
 
 

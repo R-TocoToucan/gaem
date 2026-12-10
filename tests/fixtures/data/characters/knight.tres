@@ -8,4 +8,3 @@ speed_min = 2
 speed_max = 5
 max_hp = 40
 id = &"character.knight"
-tags = Array[StringName]([&"starter"])
