@@ -25,6 +25,7 @@ var _selected: int = -1
 var _refresh_queued: bool = false
 
 @onready var _round_label: Label = $Margin/Root/TopBar/RoundLabel
+@onready var _field_label: Label = $Margin/Root/TopBar/FieldGaugeLabel
 @onready var _seed_label: Label = $Margin/Root/TopBar/SeedLabel
 @onready var _enemy_row: HBoxContainer = $Margin/Root/EnemyRow
 @onready var _timeline_title: Label = $Margin/Root/TimelineTitle
@@ -188,6 +189,7 @@ func _refresh() -> void:
 	if _selected >= 0 and (not _active() or not _current_ally().deck.hand.has(_selected)):
 		_selected = -1
 	_round_label.text = Loc.text("UI_COMBAT_ROUND", {"round": state.round})
+	_draw_field_gauges()
 	_draw_enemies()
 	_draw_timeline()
 	_draw_allies()
@@ -207,6 +209,30 @@ func _clear(row: Control) -> void:
 	for child: Node in row.get_children():
 		row.remove_child(child)
 		child.queue_free()
+
+
+## The battlefield gauges, one `name value/max` each.
+func _draw_field_gauges() -> void:
+	var parts: Array[String] = []
+	for attribute: ContentDef in _registry.all_of(&"attribute"):
+		var gauge: GaugeDef = _registry.get_def((attribute as AttributeDef).gauge)
+		(
+			parts
+			. append(
+				(
+					Loc
+					. text(
+						"UI_COMBAT_FIELD_GAUGE",
+						{
+							"name": Loc.text(attribute.name_key()),
+							"value": _session.state.field_gauges.get(String(gauge.id), 0),
+							"max": gauge.max_value,
+						}
+					)
+				)
+			)
+		)
+	_field_label.text = "  ".join(parts)
 
 
 func _draw_enemies() -> void:

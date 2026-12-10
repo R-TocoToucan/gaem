@@ -11,6 +11,11 @@ const EVENTS: Array[StringName] = [
 	EventTypes.ROUND_ENDED
 ]
 
+## The events a battlefield gauge reacts to (it has no owner to damage or tier).
+const FIELD_EVENTS: Array[StringName] = [
+	EventTypes.CARD_PLAYED, EventTypes.GAUGE_MAXED, EventTypes.ROUND_ENDED
+]
+
 var _state: CombatState
 var _registry: ContentRegistry
 var _def: GaugeDef
@@ -32,9 +37,12 @@ func _init(
 
 
 func react(event: Dictionary) -> Array[QueuedEffect]:
-	var ally: AllyState = UnitRef.unit_state(_state, source)
 	var payload: Dictionary = event["payload"]
 	_out = []
+	if source.is_empty():
+		_react_field(payload)
+		return _out
+	var ally: AllyState = UnitRef.unit_state(_state, source)
 	if listens_to == EventTypes.GAUGE_MAXED:
 		if payload["owner"] == source and payload["gauge"] == String(_def.id):
 			_at_max()
@@ -53,14 +61,37 @@ func react(event: Dictionary) -> Array[QueuedEffect]:
 	return _out
 
 
+## A battlefield gauge: any ally's card of the gain's attribute raises it.
+func _react_field(payload: Dictionary) -> void:
+	match listens_to:
+		EventTypes.GAUGE_MAXED:
+			if payload["gauge"] == String(_def.id):
+				_at_max()
+		EventTypes.CARD_PLAYED:
+			var card: CardDef = _registry.get_def(StringName(payload["card"]))
+			for gain: GaugeGain in _def.gains:
+				if gain.event == GaugeGain.CARD_PLAYED and gain.attribute == card.attribute:
+					_gain(_card_gain(gain, card))
+		EventTypes.ROUND_ENDED:
+			if _def.round_end_decay > 0:
+				_queue(
+					Gauges.spec(EffectLibrary.GAUGE_REDUCE, _def.round_end_decay, _def.id),
+					{},
+					[source] as Array[Dictionary]
+				)
+
+
+func _card_gain(gain: GaugeGain, card: CardDef) -> int:
+	return gain.table[mini(card.cost, gain.table.size() - 1)] * card.gauge_gain_percent / 100
+
+
 func _card_played(ally: AllyState, payload: Dictionary) -> void:
 	if payload["slot"] != ally.slot:
 		return
 	var card: CardDef = _registry.get_def(StringName(payload["card"]))
 	for gain: GaugeGain in _def.gains:
 		if gain.event == GaugeGain.CARD_PLAYED:
-			var step: int = gain.table[mini(card.cost, gain.table.size() - 1)]
-			_gain(step * card.gauge_gain_percent / 100)
+			_gain(_card_gain(gain, card))
 
 
 func _damage_dealt(payload: Dictionary) -> void:

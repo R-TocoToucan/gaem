@@ -8,6 +8,7 @@ static func register(migrations: Migrations) -> void:
 	migrations.register(CombatSession.SAVE_KIND, 2, _v2_to_v3)
 	migrations.register(CombatSession.SAVE_KIND, 3, _v3_to_v4)
 	migrations.register(CombatSession.SAVE_KIND, 4, _v4_to_v5)
+	migrations.register(CombatSession.SAVE_KIND, 5, _v5_to_v6)
 
 
 ## v1: every part had its own HP. v2: one HP per enemy (the sum) and a stagger per part
@@ -71,4 +72,11 @@ static func _v4_to_v5(data: Dictionary) -> Dictionary:
 	for ally: Dictionary in out["state"]["allies"]:
 		ally["deck"]["exiled"] = []
 		ally["deck"]["banners"] = []
+	return out
+
+
+## v6 adds the battlefield gauge values.
+static func _v5_to_v6(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	out["state"]["field_gauges"] = {}
 	return out

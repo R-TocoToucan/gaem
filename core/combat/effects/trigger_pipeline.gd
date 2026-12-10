@@ -54,7 +54,7 @@ func _drain(session: CombatSession, queue: Array[QueuedEffect], ctx: CommandCont
 			results.append_array(library.apply(queued.spec, session, queued.source, {}, ctx))
 		else:
 			for target: Dictionary in queued.targets:
-				if UnitRef.is_down(session.state, target):
+				if not target.is_empty() and UnitRef.is_down(session.state, target):
 					continue
 				results.append_array(
 					library.apply(queued.spec, session, queued.source, target, ctx)
@@ -82,6 +82,9 @@ func _hit_before(state: CombatState, a: Dictionary, b: Dictionary) -> bool:
 	if ta.priority != tb.priority:
 		return ta.priority > tb.priority
 	if ta.source != tb.source:
+		# A battlefield trigger (no source) reacts before the units'.
+		if ta.source.is_empty() or tb.source.is_empty():
+			return ta.source.is_empty()
 		return TurnOrder.before(state, ta.source, tb.source)
 	if ta.id != tb.id:
 		return ta.id < tb.id

@@ -21,6 +21,7 @@ status = &"status.paralysis"
 script = ExtResource("1")
 owner = &"character.sample_storm"
 cost = 3
+attribute = &"attribute.sample_lightning"
 rarity = &"rare"
 target_kind = &"enemy"
 effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])

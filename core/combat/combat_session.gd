@@ -1,9 +1,9 @@
 class_name CombatSession
 extends DebuggableSession
-## One combat: RNG, processor, content, and state. Saved as kind "combat", version 5.
+## One combat: RNG, processor, content, and state. Saved as kind "combat", version 6.
 
 const SAVE_KIND: String = "combat"
-const SAVE_VERSION: int = 5
+const SAVE_VERSION: int = 6
 
 var state: CombatState = CombatState.new()
 var rules: CombatRules

@@ -115,6 +115,19 @@ func test_state_dict_round_trip() -> void:
 	assert_eq(copy.allies[2].deck.cards, s.state.allies[2].deck.cards)
 
 
+func test_field_gauge_value_survives_a_save_round_trip() -> void:
+	var s: CombatSession = _session()
+	_begin(s)
+	s.state.field_gauges["gauge.fx_field"] = 40
+	var bytes: PackedByteArray = SaveCodec.encode(
+		CombatSession.SAVE_KIND, CombatSession.SAVE_VERSION, s.to_dict()
+	)
+	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
+	restored.load_dict(SaveCodec.decode(bytes).data)
+	assert_eq(restored.state.field_gauges["gauge.fx_field"], 40)
+	assert_eq(restored.state_hash(), s.state_hash())
+
+
 func test_save_mid_combat_load_and_hash_matches() -> void:
 	var s: CombatSession = _session()
 	_begin(s)
@@ -221,6 +234,23 @@ func test_version_4_combat_save_migrates_to_current_version() -> void:
 	assert_eq(restored.state_hash(), s.state_hash())
 	assert_true(restored.state.allies[0].deck.banners.is_empty())
 	assert_true(restored.state.allies[0].deck.exiled.is_empty())
+
+
+func test_version_5_combat_save_migrates_to_current_version() -> void:
+	var s: CombatSession = _session()
+	_begin(s)
+	var old: Dictionary = s.to_dict()
+	old["state"].erase("field_gauges")
+	var migrations: Migrations = Migrations.new()
+	CombatMigrations.register(migrations)
+	var v5: SaveResult = SaveCodec.decode(SaveCodec.encode("combat", 5, old))
+	var upgraded: SaveResult = migrations.upgrade(v5)
+	assert_true(upgraded.ok)
+	assert_eq(upgraded.version, CombatSession.SAVE_VERSION)
+	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
+	restored.load_dict(upgraded.data)
+	assert_eq(restored.state_hash(), s.state_hash())
+	assert_true(restored.state.field_gauges.is_empty())
 
 
 func test_loaded_combat_continues_like_the_original() -> void:

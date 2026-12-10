@@ -48,15 +48,15 @@ static func add(
 	ctx: CommandContext
 ) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	var ally: AllyState = _live_owner(session, target, gauge)
-	if ally == null:
+	if not _live(session, target, gauge):
 		return results
+	var values: Dictionary = _values(session, target)
 	var def: GaugeDef = session.registry.get_def(gauge)
-	var before: int = ally.gauges[String(gauge)]
+	var before: int = values.get(String(gauge), 0)
 	var after: int = before + amount
 	if def.max_value > 0:
 		after = mini(after, def.max_value)
-	_store(ally, def, target, after, ctx, results)
+	_store(values, def, target, after, ctx, results)
 	for i: int in def.tiers.size():
 		if before < def.tiers[i] and after >= def.tiers[i]:
 			if target == session.play.source:
@@ -83,10 +83,12 @@ static func reduce(
 	ctx: CommandContext
 ) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	var ally: AllyState = _live_owner(session, target, gauge)
-	if ally != null:
-		var def: GaugeDef = session.registry.get_def(gauge)
-		_store(ally, def, target, maxi(0, ally.gauges[String(gauge)] - amount), ctx, results)
+	if _live(session, target, gauge):
+		var values: Dictionary = _values(session, target)
+		var held: int = values.get(String(gauge), 0)
+		_store(
+			values, session.registry.get_def(gauge), target, maxi(0, held - amount), ctx, results
+		)
 	return results
 
 
@@ -100,13 +102,13 @@ static func consume(
 	ctx: CommandContext
 ) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	var ally: AllyState = _live_owner(session, target, gauge)
-	if ally == null:
+	if not _live(session, target, gauge):
 		return results
-	var held: int = ally.gauges[String(gauge)]
+	var values: Dictionary = _values(session, target)
+	var held: int = values.get(String(gauge), 0)
 	var removed: int = held if amount == 0 else mini(amount, held)
 	session.consumed = removed
-	_store(ally, session.registry.get_def(gauge), target, held - removed, ctx, results)
+	_store(values, session.registry.get_def(gauge), target, held - removed, ctx, results)
 	return results
 
 
@@ -120,10 +122,9 @@ static func reset(
 	ctx: CommandContext
 ) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	var ally: AllyState = _live_owner(session, target, gauge)
-	if ally != null:
+	if _live(session, target, gauge):
 		var def: GaugeDef = session.registry.get_def(gauge)
-		_store(ally, def, target, def.reset_to, ctx, results)
+		_store(_values(session, target), def, target, def.reset_to, ctx, results)
 	return results
 
 
@@ -154,6 +155,14 @@ static func rebuild_triggers(session: CombatSession) -> void:
 				)
 				session.pipeline.register(trigger)
 				session.gauge_triggers.append(trigger.id)
+	for attribute: ContentDef in session.registry.all_of(&"attribute"):
+		var def: GaugeDef = session.registry.get_def((attribute as AttributeDef).gauge)
+		for type: StringName in GaugeTrigger.FIELD_EVENTS:
+			var trigger: GaugeTrigger = GaugeTrigger.new(
+				session.state, session.registry, {}, def, type
+			)
+			session.pipeline.register(trigger)
+			session.gauge_triggers.append(trigger.id)
 
 
 ## An effect spec for the internal gauge ops and the damage a gauge causes.
@@ -165,28 +174,35 @@ static func spec(op: StringName, amount: int, gauge: StringName = &"") -> Effect
 	return out
 
 
-## The living ally that owns `gauge`, or null (a down ally's gauges stop changing).
-static func _live_owner(session: CombatSession, target: Dictionary, gauge: StringName) -> AllyState:
+## True if `target` holds `gauge` and may change it: a living ally with it, or the battlefield (an
+## empty target) for a battlefield gauge. A down ally's gauges stop changing.
+static func _live(session: CombatSession, target: Dictionary, gauge: StringName) -> bool:
+	if target.is_empty():
+		return session.registry.get_def(gauge).owner == GaugeDef.OWNER_BATTLEFIELD
 	if not UnitRef.is_ally(target):
-		return null
+		return false
 	var ally: AllyState = UnitRef.unit_state(session.state, target)
-	if ally.hp <= 0 or not ally.gauges.has(String(gauge)):
-		return null
-	return ally
+	return ally.hp > 0 and ally.gauges.has(String(gauge))
+
+
+static func _values(session: CombatSession, target: Dictionary) -> Dictionary:
+	if target.is_empty():
+		return session.state.field_gauges
+	return (UnitRef.unit_state(session.state, target) as AllyState).gauges
 
 
 static func _store(
-	ally: AllyState,
+	values: Dictionary,
 	def: GaugeDef,
 	owner: Dictionary,
 	value: int,
 	ctx: CommandContext,
 	results: Array[Dictionary]
 ) -> void:
-	var delta: int = value - ally.gauges[String(def.id)]
+	var delta: int = value - values.get(String(def.id), 0)
 	if delta == 0:
 		return
-	ally.gauges[String(def.id)] = value
+	values[String(def.id)] = value
 	EffectLibrary.record(
 		results,
 		ctx,
