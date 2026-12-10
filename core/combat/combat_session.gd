@@ -40,8 +40,7 @@ func _init(run_seed: int, p_registry: ContentRegistry, p_rules: CombatRules) -> 
 ## Builds the state from content and shuffles every draw pile once (slot order, shuffle stream).
 func setup(party: Array[Dictionary], enemies: Array[StringName]) -> void:
 	state = CombatSetup.create(registry, party, enemies, rules)
-	Statuses.rebuild_triggers(self)
-	Gauges.rebuild_triggers(self)
+	_rebuild_triggers()
 	for ally: AllyState in state.allies:
 		rng.stream(RngStreams.SHUFFLE).shuffle(ally.deck.draw_pile)
 
@@ -66,6 +65,10 @@ func load_dict(d: Dictionary) -> void:
 	state.load_dict(d["state"])
 	_seed = d["rng"]["seed"]
 	rng.load_state(d["rng"])
+	_rebuild_triggers()
+
+
+func _rebuild_triggers() -> void:
 	Statuses.rebuild_triggers(self)
 	Gauges.rebuild_triggers(self)
 	CardTriggers.rebuild(self)

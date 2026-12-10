@@ -9,4 +9,3 @@ cost = 1
 rarity = &"common"
 keywords = Array[StringName]([&"attack"])
 id = &"card.knight_strike"
-tags = Array[StringName]([&"starter"])
