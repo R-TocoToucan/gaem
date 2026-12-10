@@ -173,7 +173,7 @@ func test_version_1_combat_save_migrates_to_current_version() -> void:
 	var v1: SaveResult = SaveCodec.decode(SaveCodec.encode("combat", 1, old))
 	var upgraded: SaveResult = migrations.upgrade(v1)
 	assert_true(upgraded.ok)
-	assert_eq(upgraded.version, 4)
+	assert_eq(upgraded.version, CombatSession.SAVE_VERSION)
 	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
 	restored.load_dict(upgraded.data)
 	var enemy: EnemyState = restored.state.enemies[0]
@@ -202,6 +202,26 @@ func test_version_3_combat_save_migrates_to_current_version() -> void:
 	assert_true(ally.gauges.is_empty())
 	assert_eq(ally.last_stand_uses, 0)
 	assert_eq(ally.cards_played_round, 0)
+
+
+func test_version_4_combat_save_migrates_to_current_version() -> void:
+	var s: CombatSession = _session()
+	_begin(s)
+	var old: Dictionary = s.to_dict()
+	for ally: Dictionary in old["state"]["allies"]:
+		ally["deck"].erase("exiled")
+		ally["deck"].erase("banners")
+	var migrations: Migrations = Migrations.new()
+	CombatMigrations.register(migrations)
+	var v4: SaveResult = SaveCodec.decode(SaveCodec.encode("combat", 4, old))
+	var upgraded: SaveResult = migrations.upgrade(v4)
+	assert_true(upgraded.ok)
+	assert_eq(upgraded.version, CombatSession.SAVE_VERSION)
+	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
+	restored.load_dict(upgraded.data)
+	assert_eq(restored.state_hash(), s.state_hash())
+	assert_true(restored.state.allies[0].deck.banners.is_empty())
+	assert_true(restored.state.allies[0].deck.exiled.is_empty())
 
 
 func test_loaded_combat_continues_like_the_original() -> void:

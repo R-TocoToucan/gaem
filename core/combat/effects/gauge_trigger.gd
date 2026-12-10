@@ -77,8 +77,8 @@ func _damage_dealt(payload: Dictionary) -> void:
 				points = lost
 			GaugeGain.DAMAGE_TAKEN_TOTAL:
 				points = lost + blocked
-				# Damage the owner dealt to itself counts only partly.
-				if payload["source"] == source:
+				# Damage the owner dealt to itself (recoil) counts only partly.
+				if payload["source"] == source or payload.get("recoil", false):
 					points = points * gain.recoil_percent / 100
 		_gain(points / gain.per * gain.amount)
 

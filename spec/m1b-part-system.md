@@ -60,7 +60,7 @@ Validation: `max_hp > 0`; every `max_stagger > 0`; sum of `max_stagger` > `max_h
 - `EnemyActionSpec` gains target rules: `other_enemy_lowest_hp` (another living enemy), `all_other_enemies`, `same_enemy_other_parts`.
 - An action may be `idle: true` with no effects (shown as an intent with no effect).
 - Effects in enemy actions may use the status ops from the status-system spec.
-- Damage math order for every damage op (allies and enemies): base × (100 + attacker bonuses − attacker penalties) / 100, then × (100 + target vulnerability bonuses) / 100, integer division, minimum 0, then shield. The status-system and character-kit specs plug their percentages into these two hooks.
+- Damage math order for every damage op (allies and enemies): base × (100 + attacker bonuses − attacker penalties) / 100, then × (100 + target vulnerability bonuses) / 100, integer division, minimum 0, then shield. The status-system and character-kit specs plug their percentages into these two hooks. Banner flat terms (card-keywords section 4) sit around them: (base + attacker `outgoing_flat`) goes into the first step, and the target's `incoming_flat` is subtracted (minimum 0) after the second, before shield.
 
 ## 4. Tests
 

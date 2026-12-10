@@ -7,6 +7,10 @@ extends ContentDef
 @export var hand_limit: int = 0
 @export var draw_per_round: int = 0
 @export var energy_per_round: int = 0
+## Percent of a chain hit's damage when the part was already hit by the same card.
+@export var chain_repeat_percent: int = 0
+## Energy each installed banner holds back at every round start.
+@export var banner_energy_reserve: int = 0
 
 
 func type_prefix() -> StringName:
@@ -27,4 +31,8 @@ func validate(registry: ContentRegistry) -> Array[String]:
 		problems.append("draw_per_round must be >= 0 (is %d)" % draw_per_round)
 	if energy_per_round < 0:
 		problems.append("energy_per_round must be >= 0 (is %d)" % energy_per_round)
+	if chain_repeat_percent < 0:
+		problems.append("chain_repeat_percent must be >= 0 (is %d)" % chain_repeat_percent)
+	if banner_energy_reserve < 0:
+		problems.append("banner_energy_reserve must be >= 0 (is %d)" % banner_energy_reserve)
 	return problems

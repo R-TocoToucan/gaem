@@ -48,8 +48,12 @@ static func _make_ally(
 			% [ally.slot, deck_ids.size(), rules.deck_size]
 		)
 	)
+	var banners: Dictionary[StringName, bool] = {}
 	for card_id: StringName in deck_ids:
 		assert(registry.has(card_id), "create: unknown card '%s'" % card_id)
+		if (registry.get_def(card_id) as CardDef).banner:
+			assert(not banners.has(card_id), "create: two copies of banner '%s'" % card_id)
+			banners[card_id] = true
 		var instance: int = state.next_card_instance
 		state.next_card_instance += 1
 		ally.deck.cards[instance] = card_id

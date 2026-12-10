@@ -46,6 +46,10 @@ func _drain(session: CombatSession, queue: Array[QueuedEffect], ctx: CommandCont
 		var queued: QueuedEffect = queue.pop_front()
 		executed += 1
 		var results: Array[Dictionary] = []
+		if not EffectConditions.holds(
+			session.state, session.registry, session.play, queued.spec.condition, queued.source
+		):
+			continue
 		if EffectLibrary.is_targetless(queued.spec.op):
 			results.append_array(library.apply(queued.spec, session, queued.source, {}, ctx))
 		else:

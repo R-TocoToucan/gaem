@@ -45,7 +45,9 @@ Keyword display (`keywords` field) stays a list of tokens for UI; rules come fro
 ## 4. Banners
 
 - Playing a banner pays `cost` and installs it: the card stays in hand and takes a hand slot. Each installed banner reserves 1 energy per round (rules data).
-- Passive: its `card_triggers` / modifiers apply while installed.
+- Passive: its `card_triggers` and `banner_modifiers` apply while installed.
+- `banner_modifiers`: list of `BannerModifier {kind, value}` (value > 0), applied to the owner's whole party. `outgoing_flat`: +value on every hit an ally deals. `incoming_flat`: −value on every hit an ally takes. Several banners add up.
+- Damage order, per hit (each hit, including `hits` and chain hits, is one damage event): (base + attacker `outgoing_flat`) × attacker % × target %, then − target `incoming_flat` (minimum 0), then shield. Recoil and damage over time (damage with no source) ignore the flat terms, as they ignore percentages.
 - Active: from the next round, the owner may activate it by paying `active_cost`; its `active_effects` run and the card goes to discard.
 - Deck validation: at most one copy of each banner card per deck.
 - Commands: `card.play` installs; new `banner.activate {instance}` with the same checks as `card.play` plus `not_installed` and `installed_this_round`.
