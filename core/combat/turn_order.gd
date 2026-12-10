@@ -21,7 +21,10 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 		a.acted = false
 		a.cards_played_round = 0
 		if a.hp > 0:
-			a.energy = maxi(0, rules.energy_per_round - a.energy_penalty_next_round)
+			a.energy = maxi(
+				0,
+				rules.energy_per_round - a.energy_penalty_next_round - Banners.reserved(session, a)
+			)
 			a.energy_penalty_next_round = 0
 			a.speed = _roll(stream, a.speed_min, a.speed_max, a.speed_mod_next_round)
 			a.speed_mod_next_round = 0

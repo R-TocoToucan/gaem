@@ -1,9 +1,9 @@
 class_name CombatSession
 extends DebuggableSession
-## One combat: RNG, processor, content, and state. Saved as kind "combat", version 4.
+## One combat: RNG, processor, content, and state. Saved as kind "combat", version 5.
 
 const SAVE_KIND: String = "combat"
-const SAVE_VERSION: int = 4
+const SAVE_VERSION: int = 5
 
 var state: CombatState = CombatState.new()
 var rules: CombatRules
@@ -18,6 +18,10 @@ var gauge_triggers: Array[int] = []
 ## What the current card's gauge_consume removed, for `scale_by: consumed`. A command runs to the
 ## end before the next one starts, so it never needs saving.
 var consumed: int = 0
+## The card being resolved (chosen target, chain hits, tier crossing).
+var play: CardPlayState = CardPlayState.new()
+## Trigger IDs of each persistent card or installed banner (see CardTriggers); rebuilt on load.
+var card_triggers: Dictionary[int, Array] = {}
 var _seed: int = 0
 
 
@@ -29,6 +33,7 @@ func _init(run_seed: int, p_registry: ContentRegistry, p_rules: CombatRules) -> 
 	proc.register(CommandTypes.COMBAT_BEGIN, _begin)
 	proc.register(CommandTypes.TURN_END, _turn_end)
 	proc.register(CommandTypes.CARD_PLAY, _card_play)
+	proc.register(CommandTypes.BANNER_ACTIVATE, _banner_activate)
 	pipeline.register(BreakTrigger.new())
 
 
@@ -63,6 +68,7 @@ func load_dict(d: Dictionary) -> void:
 	rng.load_state(d["rng"])
 	Statuses.rebuild_triggers(self)
 	Gauges.rebuild_triggers(self)
+	CardTriggers.rebuild(self)
 
 
 func _begin(_cmd: GameCommand, ctx: CommandContext) -> void:
@@ -103,3 +109,11 @@ func _card_play(cmd: GameCommand, ctx: CommandContext) -> void:
 		ctx.reject(reason)
 		return
 	CardPlay.execute(self, cmd, ctx)
+
+
+func _banner_activate(cmd: GameCommand, ctx: CommandContext) -> void:
+	var reason: StringName = Banners.check_activate(self, cmd)
+	if reason != &"":
+		ctx.reject(reason)
+		return
+	Banners.activate(self, cmd, ctx)

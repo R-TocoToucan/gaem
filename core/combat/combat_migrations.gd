@@ -7,6 +7,7 @@ static func register(migrations: Migrations) -> void:
 	migrations.register(CombatSession.SAVE_KIND, 1, _v1_to_v2)
 	migrations.register(CombatSession.SAVE_KIND, 2, _v2_to_v3)
 	migrations.register(CombatSession.SAVE_KIND, 3, _v3_to_v4)
+	migrations.register(CombatSession.SAVE_KIND, 4, _v4_to_v5)
 
 
 ## v1: every part had its own HP. v2: one HP per enemy (the sum) and a stagger per part
@@ -61,4 +62,13 @@ static func _v3_to_v4(data: Dictionary) -> Dictionary:
 		ally["gauges"] = {}
 		ally["last_stand_uses"] = 0
 		ally["cards_played_round"] = 0
+	return out
+
+
+## v5 adds exiled (persistent) cards and installed banners to every deck.
+static func _v4_to_v5(data: Dictionary) -> Dictionary:
+	var out: Dictionary = data.duplicate(true)
+	for ally: Dictionary in out["state"]["allies"]:
+		ally["deck"]["exiled"] = []
+		ally["deck"]["banners"] = []
 	return out

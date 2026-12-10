@@ -83,7 +83,8 @@ static func is_targetless(op: StringName) -> bool:
 	return op == SUMMON_ENEMY
 
 
-## Applies one spec to one target (the caller already skipped down targets).
+## Applies one spec to one target (the caller already skipped down targets): its hits, then the
+## chain hits of the card, then recoil.
 func apply(
 	spec: EffectSpec,
 	session: CombatSession,
@@ -91,9 +92,62 @@ func apply(
 	target: Dictionary,
 	ctx: CommandContext
 ) -> Array[Dictionary]:
-	var amount: int = spec.amount
-	if spec.scale_by == EffectSpec.SCALE_CONSUMED:
-		amount *= session.consumed
+	var amount: int = EffectConditions.scaled_amount(session, spec, source)
+	var results: Array[Dictionary] = []
+	for i: int in spec.hits:
+		results.append_array(_apply_once(spec, session, source, target, amount, ctx))
+	if spec.target == EffectTargets.CHOSEN:
+		_chain(spec, session, source, amount, ctx, results)
+	if spec.recoil_percent > 0:
+		_recoil(spec, session, source, ctx, results)
+	return results
+
+
+## The card's chain hits: more damage on the rolled parts, and its statuses on every one of them.
+func _chain(
+	spec: EffectSpec,
+	session: CombatSession,
+	source: Dictionary,
+	amount: int,
+	ctx: CommandContext,
+	results: Array[Dictionary]
+) -> void:
+	if spec.chain == 0 and spec.op != APPLY_STATUS:
+		return
+	for hit: Dictionary in session.play.chain_hits:
+		if UnitRef.is_down(session.state, hit["target"]):
+			continue
+		var part_amount: int = amount
+		if spec.chain > 0 and hit["repeat"]:
+			part_amount = amount * session.rules.chain_repeat_percent / 100
+		results.append_array(_apply_once(spec, session, source, hit["target"], part_amount, ctx))
+
+
+## The source takes a share of the HP damage `results` hold (the effect's own hits).
+func _recoil(
+	spec: EffectSpec,
+	session: CombatSession,
+	source: Dictionary,
+	ctx: CommandContext,
+	results: Array[Dictionary]
+) -> void:
+	var dealt: int = 0
+	for result: Dictionary in results:
+		if result["type"] == EventTypes.DAMAGE_DEALT:
+			dealt += result["payload"]["amount"]
+	var share: int = dealt * spec.recoil_percent / 100
+	if share > 0 and not UnitRef.is_down(session.state, source):
+		results.append_array(_hit(session, source, source, share, true, ctx))
+
+
+func _apply_once(
+	spec: EffectSpec,
+	session: CombatSession,
+	source: Dictionary,
+	target: Dictionary,
+	amount: int,
+	ctx: CommandContext
+) -> Array[Dictionary]:
 	if _ref_ops.has(spec.op):
 		var ref: StringName = spec.status
 		if GAUGE_OPS.has(spec.op) or spec.op == GAUGE_RESET:
@@ -108,9 +162,22 @@ func apply(
 func _damage(
 	session: CombatSession, source: Dictionary, target: Dictionary, amount: int, ctx: CommandContext
 ) -> Array[Dictionary]:
+	return _hit(
+		session, source, target, _scaled_damage(session, source, target, amount), false, ctx
+	)
+
+
+## Lands `scaled` damage. Recoil is the source's own damage, flagged so gauges count it as recoil.
+func _hit(
+	session: CombatSession,
+	source: Dictionary,
+	target: Dictionary,
+	scaled: int,
+	recoil: bool,
+	ctx: CommandContext
+) -> Array[Dictionary]:
 	var unit: Object = UnitRef.unit_state(session.state, target)
 	var holder: Object = UnitRef.hp_holder(session.state, target)
-	var scaled: int = _scaled_damage(session, source, target, amount)
 	var blocked: int = mini(unit.shield, scaled)
 	unit.shield -= blocked
 	var dealt: int = mini(holder.hp, scaled - blocked)
@@ -125,12 +192,12 @@ func _damage(
 		dealt -= 1
 	holder.hp -= dealt
 	var results: Array[Dictionary] = []
-	record(
-		results,
-		ctx,
-		EventTypes.DAMAGE_DEALT,
-		{"source": source, "target": target, "amount": dealt, "blocked": blocked}
-	)
+	var payload: Dictionary = {
+		"source": source, "target": target, "amount": dealt, "blocked": blocked
+	}
+	if recoil:
+		payload["recoil"] = true
+	record(results, ctx, EventTypes.DAMAGE_DEALT, payload)
 	if survived:
 		record(results, ctx, EventTypes.LAST_STAND_USED, {"slot": target["slot"]})
 	if dealt > 0 and not UnitRef.is_ally(target):

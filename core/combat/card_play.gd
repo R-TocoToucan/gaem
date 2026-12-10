@@ -5,6 +5,19 @@ extends RefCounted
 
 ## Reject reason, or empty if the play is legal.
 static func check(session: CombatSession, cmd: GameCommand) -> StringName:
+	var reason: StringName = hand_problem(session, cmd)
+	if reason != &"":
+		return reason
+	var ally: AllyState = UnitRef.unit_state(session.state, session.state.current)
+	var instance: int = cmd.payload["instance"]
+	if Banners.installed_round(ally, instance) >= 0:
+		return EventTypes.REASON_ALREADY_INSTALLED
+	var card: CardDef = session.registry.get_def(ally.deck.cards[instance])
+	return play_problem(session, ally, card, card.cost, cmd)
+
+
+## The checks card.play and banner.activate share: combat running, the ally's turn, card in hand.
+static func hand_problem(session: CombatSession, cmd: GameCommand) -> StringName:
 	var state: CombatState = session.state
 	if state.phase == CombatState.PHASE_WON or state.phase == CombatState.PHASE_LOST:
 		return EventTypes.REASON_COMBAT_OVER
@@ -15,11 +28,26 @@ static func check(session: CombatSession, cmd: GameCommand) -> StringName:
 	var instance: Variant = cmd.payload.get("instance")
 	if typeof(instance) != TYPE_INT or not ally.deck.hand.has(instance):
 		return EventTypes.REASON_NOT_IN_HAND
-	var card: CardDef = session.registry.get_def(ally.deck.cards[instance])
-	if ally.energy < card.cost:
+	return &""
+
+
+## Energy, target, and requirement checks for paying `cost` to use `card`.
+static func play_problem(
+	session: CombatSession, ally: AllyState, card: CardDef, cost: int, cmd: GameCommand
+) -> StringName:
+	if ally.energy < cost:
 		return EventTypes.REASON_NOT_ENOUGH_ENERGY
-	if not is_valid_target(state, card.target_kind, cmd.payload.get("target")):
+	var target: Variant = cmd.payload.get("target")
+	if not is_valid_target(session.state, card.target_kind, target):
 		return EventTypes.REASON_BAD_TARGET
+	if card.requires != null:
+		session.play.begin(UnitRef.ally(ally.slot), target if target != null else {})
+		var met: bool = EffectConditions.holds(
+			session.state, session.registry, session.play, card.requires, session.play.source
+		)
+		session.play.clear()
+		if not met:
+			return EventTypes.REASON_REQUIREMENT_NOT_MET
 	return &""
 
 
@@ -30,10 +58,17 @@ static func execute(session: CombatSession, cmd: GameCommand, ctx: CommandContex
 	var instance: int = cmd.payload["instance"]
 	var target: Dictionary = cmd.payload.get("target", {})
 	var card: CardDef = session.registry.get_def(ally.deck.cards[instance])
+	var source: Dictionary = UnitRef.ally(ally.slot)
 	ally.energy -= card.cost
-	DeckCycle.discard(ally.deck, instance)
+	if card.persistent:
+		ally.deck.hand.erase(instance)
+		ally.deck.exiled.append(instance)
+		ctx.emit_event(EventTypes.CARD_EXILED, {"slot": ally.slot, "instance": instance})
+	elif not card.banner:
+		DeckCycle.discard(ally.deck, instance)
 	ally.cards_played_round += 1
 	session.consumed = 0
+	session.play.begin(source, target)
 	# Announced so gauges can react before the card's own effects.
 	session.pipeline.announce(
 		session,
@@ -41,17 +76,32 @@ static func execute(session: CombatSession, cmd: GameCommand, ctx: CommandContex
 		{"slot": ally.slot, "instance": instance, "card": String(card.id), "target": target},
 		ctx
 	)
-	var source: Dictionary = UnitRef.ally(ally.slot)
+	run_effects(session, card.effects, source, ctx)
+	session.play.clear()
+	# After the effects, so the card's own triggers never react to its own play.
+	if card.persistent:
+		CardTriggers.register(session, ally, instance)
+	elif card.banner:
+		Banners.install(session, ally, instance, ctx)
+	TurnOrder.check_end(state, ctx)
+
+
+## Runs `effects` for the ally in session.play (the chosen target, chain hits, and so on).
+static func run_effects(
+	session: CombatSession, effects: Array[EffectSpec], source: Dictionary, ctx: CommandContext
+) -> void:
+	ChainHits.roll(session, effects)
 	var queue: Array[QueuedEffect] = []
-	for spec: EffectSpec in card.effects:
+	for spec: EffectSpec in effects:
 		queue.append(
 			QueuedEffect.new(
-				spec, source, EffectTargets.resolve(state, spec.target, source, target)
+				spec,
+				source,
+				EffectTargets.resolve(session.state, spec.target, source, session.play.chosen)
 			)
 		)
 	session.pipeline.run(session, queue, ctx)
-	Statuses.end_action(session, source, card.effects, ctx)
-	TurnOrder.check_end(state, ctx)
+	Statuses.end_action(session, source, effects, ctx)
 
 
 ## True if `target` is a legal choice for a card of `kind` (alive, in range, right side).

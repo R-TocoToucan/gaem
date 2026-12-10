@@ -9,4 +9,6 @@ start_hand = 4
 hand_limit = 7
 draw_per_round = 1
 energy_per_round = 5
+chain_repeat_percent = 50
+banner_energy_reserve = 1
 id = &"rules.combat"

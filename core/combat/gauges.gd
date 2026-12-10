@@ -59,6 +59,8 @@ static func add(
 	_store(ally, def, target, after, ctx, results)
 	for i: int in def.tiers.size():
 		if before < def.tiers[i] and after >= def.tiers[i]:
+			if target == session.play.source:
+				session.play.crossed = true
 			EffectLibrary.record(
 				results,
 				ctx,
