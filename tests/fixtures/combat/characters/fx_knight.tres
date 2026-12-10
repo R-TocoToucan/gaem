@@ -8,4 +8,5 @@ speed_min = 2
 speed_max = 6
 max_hp = 200
 starter_deck = Array[StringName]([&"card.fx_knight_cover", &"card.fx_knight_guard", &"card.fx_knight_strike", &"card.fx_knight_cover", &"card.fx_knight_guard", &"card.fx_knight_strike", &"card.fx_knight_cover", &"card.fx_knight_guard", &"card.fx_knight_strike"])
+reward_pool = Array[StringName]([&"card.fx_knight_strike", &"card.fx_knight_bash", &"card.fx_knight_slam", &"card.fx_knight_smite"])
 id = &"character.fx_knight"

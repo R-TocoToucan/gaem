@@ -11,6 +11,8 @@ extends ContentDef
 @export var chain_repeat_percent: int = 0
 ## Energy each installed banner holds back at every round start.
 @export var banner_energy_reserve: int = 0
+## Cards each character is offered after a won combat.
+@export var reward_offer_count: int = 0
 
 
 func type_prefix() -> StringName:
@@ -35,4 +37,6 @@ func validate(registry: ContentRegistry) -> Array[String]:
 		problems.append("chain_repeat_percent must be >= 0 (is %d)" % chain_repeat_percent)
 	if banner_energy_reserve < 0:
 		problems.append("banner_energy_reserve must be >= 0 (is %d)" % banner_energy_reserve)
+	if reward_offer_count < 0:
+		problems.append("reward_offer_count must be >= 0 (is %d)" % reward_offer_count)
 	return problems

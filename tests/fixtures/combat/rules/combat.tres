@@ -11,4 +11,5 @@ draw_per_round = 1
 energy_per_round = 5
 chain_repeat_percent = 50
 banner_energy_reserve = 1
+reward_offer_count = 3
 id = &"rules.combat"

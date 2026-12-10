@@ -3,9 +3,11 @@ extends Node
 
 const TITLE: StringName = &"title"
 const COMBAT: StringName = &"combat"
+const REWARD: StringName = &"reward"
 const PATHS: Dictionary[StringName, String] = {
 	TITLE: "res://presentation/screens/title.tscn",
 	COMBAT: "res://presentation/combat/combat_screen.tscn",
+	REWARD: "res://presentation/screens/reward_screen.tscn",
 }
 
 const DEBUG_OVERLAY: String = "res://presentation/debug/debug_overlay.tscn"

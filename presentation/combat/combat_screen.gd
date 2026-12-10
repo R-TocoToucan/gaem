@@ -59,7 +59,9 @@ func _ready() -> void:
 	_playback.drained.connect(_queue_refresh)
 	_end_turn.pressed.connect(_on_end_turn_pressed)
 	_to_title.pressed.connect(_on_to_title_pressed)
-	_start_encounter(EncounterSetup.DEFAULT_ID)
+	_start_encounter(
+		EncounterSetup.DEFAULT_ID if PartyDecks.encounter_id.is_empty() else PartyDecks.encounter_id
+	)
 
 
 ## Starts a fresh combat; also the debug console's `encounter` command. Returns a message.
@@ -69,7 +71,8 @@ func _start_encounter(encounter_id: StringName) -> String:
 	if _session != null:
 		_session.proc.bus.unsubscribe(_on_event)
 	var run_seed: int = randi()
-	_session = EncounterSetup.create_session(run_seed, _registry, encounter_id)
+	PartyDecks.encounter_id = encounter_id
+	_session = EncounterSetup.create_session(run_seed, _registry, encounter_id, PartyDecks.decks)
 	var slots: SlotTable = SlotTable.new()
 	for ally: AllyState in _session.state.allies:
 		slots.set_slot(ally.slot, ControllerKinds.LOCAL, 0)
@@ -84,7 +87,11 @@ func _start_encounter(encounter_id: StringName) -> String:
 	var overlay: Node = Router.debug_overlay()
 	if overlay != null:
 		overlay.set_session(
-			_session, EncounterSetup.create_session.bind(_registry, encounter_id), _start_encounter
+			_session,
+			EncounterSetup.create_session.bind(
+				_registry, encounter_id, PartyDecks.decks.duplicate()
+			),
+			_start_encounter
 		)
 	_session.proc.submit(GameCommand.new(CommandTypes.COMBAT_BEGIN, -1, {}))
 	_session.proc.process_pending()
@@ -232,7 +239,11 @@ func _submit(cmd: GameCommand) -> void:
 
 
 func _on_to_title_pressed() -> void:
-	Router.go_to(Router.TITLE)
+	if _session.state.phase == CombatState.PHASE_WON:
+		PartyDecks.pending = RewardOffer.for_party(_session)
+		Router.go_to(Router.REWARD)
+	else:
+		Router.go_to(Router.TITLE)
 
 
 func _card_of(instance: int) -> CardDef:
@@ -279,7 +290,9 @@ func _refresh() -> void:
 		_result_label.text = Loc.text(
 			"UI_COMBAT_WON" if state.phase == CombatState.PHASE_WON else "UI_COMBAT_LOST"
 		)
-		_to_title.text = Loc.text("UI_COMBAT_TO_TITLE")
+		_to_title.text = Loc.text(
+			"UI_COMBAT_TO_REWARD" if state.phase == CombatState.PHASE_WON else "UI_COMBAT_TO_TITLE"
+		)
 
 
 ## The first key bound to `action`, as the player's keymap shows it.
