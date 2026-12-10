@@ -20,7 +20,7 @@ static func create(
 		seen[entry["slot"]] = true
 		state.allies.append(_make_ally(registry, entry, rules, state))
 	for i: int in enemies.size():
-		state.enemies.append(_make_enemy(registry, i, enemies[i]))
+		state.enemies.append(make_enemy(registry, i, enemies[i]))
 	return state
 
 
@@ -37,6 +37,9 @@ static func _make_ally(
 	ally.max_hp = def.max_hp
 	ally.speed_min = def.speed_min
 	ally.speed_max = def.speed_max
+	for gauge: StringName in def.gauges:
+		assert(registry.has(gauge), "create: unknown gauge '%s'" % gauge)
+		ally.gauges[String(gauge)] = 0
 	var deck_ids: Array = entry["deck"]
 	assert(
 		deck_ids.size() == rules.deck_size,
@@ -54,7 +57,7 @@ static func _make_ally(
 	return ally
 
 
-static func _make_enemy(registry: ContentRegistry, index: int, enemy_id: StringName) -> EnemyState:
+static func make_enemy(registry: ContentRegistry, index: int, enemy_id: StringName) -> EnemyState:
 	assert(registry.has(enemy_id), "create: unknown enemy '%s'" % enemy_id)
 	var def: EnemyDef = registry.get_def(enemy_id)
 	var enemy: EnemyState = EnemyState.new()

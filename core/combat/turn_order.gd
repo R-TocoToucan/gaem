@@ -19,6 +19,7 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 	var units: Array[Dictionary] = []
 	for a: AllyState in state.allies:
 		a.acted = false
+		a.cards_played_round = 0
 		if a.hp > 0:
 			a.energy = maxi(0, rules.energy_per_round - a.energy_penalty_next_round)
 			a.energy_penalty_next_round = 0
@@ -35,15 +36,24 @@ static func start_round(session: CombatSession, ctx: CommandContext) -> void:
 				units.append(UnitRef.enemy_part(e.index, i))
 	EnemyBrain.plan_round(session, ctx)
 	state.timeline = sort(state, units)
-	ctx.emit_event(
-		EventTypes.ROUND_STARTED, {"round": state.round, "timeline": state.timeline.duplicate(true)}
+	session.pipeline.announce(
+		session,
+		EventTypes.ROUND_STARTED,
+		{"round": state.round, "timeline": state.timeline.duplicate(true)},
+		ctx
 	)
 	if state.round > 1:
 		var shuffle: RngStream = session.rng.stream(RngStreams.SHUFFLE)
 		for a: AllyState in state.allies:
 			if a.hp > 0:
 				var count: int = maxi(
-					0, rules.draw_per_round + a.draw_bonus_next_round - a.draw_penalty_next_round
+					0,
+					(
+						rules.draw_per_round
+						+ a.draw_bonus_next_round
+						- a.draw_penalty_next_round
+						- Gauges.total(session, a, GaugeModifier.DRAW_PENALTY)
+					)
 				)
 				a.draw_bonus_next_round = 0
 				a.draw_penalty_next_round = 0
