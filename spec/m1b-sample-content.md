@@ -6,7 +6,7 @@
 
 Replace the `test_` placeholders with the sample characters and enemies, and stop hard-coding encounters in code. Sample content is temporary design, not final; numbers are placeholders and are never tested (CLAUDE.md).
 
-The design for the sample content is kept outside the repo (Korean design notes). The human provides the card and enemy tables when this spec is picked up.
+The sample content (characters, cards, gauges, statuses, enemies, encounters) is listed in `docs/sample-content.md`. Its section 9 lists cards deferred because they need mechanics that do not exist yet; do not add them.
 
 ## 2. Encounter data
 

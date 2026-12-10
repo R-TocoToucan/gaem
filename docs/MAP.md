@@ -27,6 +27,6 @@
 | `tests/unit/`, `tests/integration/` | Tests | `tests/unit/test_sanity.gd` (sample); `tests/fixtures/data/` holds content fixtures (never put fixtures in `data/`); `tests/support/combat_fixture.gd` builds test combats; `tests/support/counter_game.gd` is the test game (a `DebuggableSession`) for `tests/integration/test_determinism.gd` |
 | `tools/` | PowerShell scripts | `tools/test.ps1` (short output; full log in `logs/test.log`, gitignored), `tools/lint.ps1`, `tools/hooks/format-gd.ps1`, `tools/check-core.ps1` / `.sh` (core forbidden-pattern check; patterns in `tools/core-forbidden.txt`) |
 | `addons/gut/` | GUT 9.7.1 test framework (do not edit; excluded from LFS) | — |
-| `docs/` | Map, design summary (Korean), ADRs | `docs/design-summary.md`, `docs/adr/` |
+| `docs/` | Map, design summary (Korean), ADRs, sample content sheet | `docs/design-summary.md`, `docs/adr/`, `docs/sample-content.md` (M1b-1e content source) |
 | `docs/research/` | Research notes (Korean, reference only) | `docs/research/unique-systems-survey.md` (deckbuilding unique-systems survey) |
 | `spec/` | Architecture and module specs | `spec/architecture.md`, `spec/capability-map.md`, `spec/m0-*.md` |
