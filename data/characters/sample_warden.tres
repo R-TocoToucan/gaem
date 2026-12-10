@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CharacterDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/character_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed_min = 2
+speed_max = 5
+max_hp = 200
+gauges = Array[StringName]([&"gauge.spite"])
+starter_deck = Array[StringName]([&"card.sample_warden_brace", &"card.sample_warden_cover", &"card.sample_warden_regroup", &"card.sample_warden_rally_line", &"card.sample_warden_counter", &"card.sample_warden_retribution", &"card.sample_warden_all_in", &"card.sample_warden_reckless", &"card.sample_warden_battle_banner"])
+reward_pool = Array[StringName]([&"card.sample_warden_grudge", &"card.sample_warden_disarm", &"card.sample_warden_fortress", &"card.sample_warden_hold_line", &"card.sample_warden_survey", &"card.sample_warden_bannerman_charge", &"card.sample_warden_blood_price", &"card.sample_warden_guard_banner", &"card.sample_warden_dread_banner", &"card.sample_warden_tactics_banner"])
+id = &"character.sample_warden"

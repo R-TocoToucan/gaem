@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CharacterDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/character_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed_min = 3
+speed_max = 6
+max_hp = 200
+gauges = Array[StringName]([&"gauge.dissonance"])
+last_stand_gauge = &"gauge.dissonance"
+last_stand_min_tier = 3
+last_stand_uses_per_combat = 1
+starter_deck = Array[StringName]([&"card.sample_dreamer_dream_blade", &"card.sample_dreamer_mind_shield", &"card.sample_dreamer_suppress", &"card.sample_dreamer_steady", &"card.sample_dreamer_weight", &"card.sample_dreamer_barrage", &"card.sample_dreamer_raise_wall", &"card.sample_dreamer_runaway", &"card.sample_dreamer_greatsword"])
+reward_pool = Array[StringName]([&"card.sample_dreamer_clear_mind", &"card.sample_dreamer_daydream", &"card.sample_dreamer_chain_projection", &"card.sample_dreamer_spear", &"card.sample_dreamer_crush", &"card.sample_dreamer_backlash_blade", &"card.sample_dreamer_rift_sense", &"card.sample_dreamer_mind_barrier", &"card.sample_dreamer_sturdy_wall", &"card.sample_dreamer_phantom_blades", &"card.sample_dreamer_confine", &"card.sample_dreamer_barrier_wave", &"card.sample_dreamer_border_break", &"card.sample_dreamer_flood", &"card.sample_dreamer_crumbling_border", &"card.sample_dreamer_nightmare_blade", &"card.sample_dreamer_reality_collapse"])
+id = &"character.sample_dreamer"

@@ -11,6 +11,8 @@ const NO_SESSION: String = "no session"
 var session: DebuggableSession = null
 ## func(seed: int) -> DebuggableSession, used by replay_check.
 var session_factory: Callable = Callable()
+## func(encounter_id: StringName) -> String, used by `encounter`; set by the combat screen.
+var encounter_starter: Callable = Callable()
 
 var _commands: Dictionary[String, Dictionary] = {}
 var _store: SaveStore = SaveStore.new(Migrations.new())
@@ -23,6 +25,9 @@ func _init() -> void:
 	register("events", "events [n]: print the last n events", _events)
 	register("replay_save", "replay_save <name>: write a replay file", _replay_save)
 	register("replay_check", "replay_check <name>: re-run a replay file", _replay_check)
+	register(
+		"encounter", "encounter <id>: start a new combat (e.g. encounter.sample_hounds)", _encounter
+	)
 
 
 ## handler: func(args: PackedStringArray) -> String
@@ -77,6 +82,14 @@ func _events(args: PackedStringArray) -> String:
 		var event: GameEvent = log.at(i)
 		lines.append("%d %s %s" % [event.seq, event.type, JSON.stringify(event.payload)])
 	return "\n".join(lines)
+
+
+func _encounter(args: PackedStringArray) -> String:
+	if not encounter_starter.is_valid():
+		return NO_SESSION
+	if args.is_empty():
+		return "usage: encounter <id>"
+	return encounter_starter.call(StringName(args[0]))
 
 
 func _replay_save(args: PackedStringArray) -> String:

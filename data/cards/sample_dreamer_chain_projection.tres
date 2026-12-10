@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/data/condition_spec.gd" id="2"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+op = &"damage"
+amount = 14
+target = &"chosen"
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+op = &"apply_status"
+amount = 3
+target = &"chosen"
+status = &"status.suppress"
+
+[sub_resource type="Resource" id="condition_3"]
+script = ExtResource("2")
+kind = &"tier_crossed"
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("3")
+op = &"apply_status"
+amount = 2
+target = &"all_enemies"
+status = &"status.suppress"
+condition = SubResource("condition_3")
+
+[resource]
+script = ExtResource("1")
+owner = &"character.sample_dreamer"
+cost = 2
+rarity = &"common"
+target_kind = &"enemy"
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_4")])
+id = &"card.sample_dreamer_chain_projection"

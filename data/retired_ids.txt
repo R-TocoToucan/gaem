@@ -9,3 +9,17 @@ card.test_mage_c
 card.test_rogue_a
 card.test_rogue_b
 card.test_rogue_c
+character.test_knight
+character.test_mage
+character.test_rogue
+card.test_knight_cover
+card.test_knight_guard
+card.test_knight_strike
+card.test_mage_cleave
+card.test_mage_hinder
+card.test_mage_mend
+card.test_rogue_haste
+card.test_rogue_rally
+card.test_rogue_strike
+enemy.test_grunt
+enemy.test_brute

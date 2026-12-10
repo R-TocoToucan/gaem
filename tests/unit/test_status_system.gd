@@ -47,7 +47,7 @@ func before_each() -> void:
 		)
 	)
 	_s = CombatFixture.session(_registry)
-	_s.setup(TestEncounter.party(_registry, [0, 1, 2]), [GOLEM])
+	_s.setup(CombatFixture.party(_registry, [0, 1, 2]), [GOLEM])
 	CombatFixture.submit(_s, CommandTypes.COMBAT_BEGIN)
 
 
@@ -140,7 +140,7 @@ func test_suppress_is_used_up_by_one_attack() -> void:
 	var target: Dictionary = _enemy_part()
 	var hand: Array[int] = _s.state.allies[slot].deck.hand
 	for instance: int in [hand[0], hand[1]]:
-		_s.state.allies[slot].deck.cards[instance] = &"card.test_knight_strike"
+		_s.state.allies[slot].deck.cards[instance] = &"card.fx_knight_strike"
 	CombatFixture.play(_s, slot, hand[0], target)
 	assert_eq(_s.state.enemies[0].hp, 500 - 21, "30 damage at -30%")
 	assert_true(_s.state.allies[slot].statuses.is_empty())

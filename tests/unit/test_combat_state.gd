@@ -6,18 +6,17 @@ var _rules: CombatRules
 
 
 func before_all() -> void:
-	_registry = ContentRegistry.new()
-	_registry.load_dir("res://data")
+	_registry = CombatFixture.registry()
 	_rules = _registry.get_def(&"rules.combat")
 
 
 func _party(slots: Array[int]) -> Array[Dictionary]:
-	return TestEncounter.party(_registry, slots)
+	return CombatFixture.party(_registry, slots)
 
 
 func _session(slots: Array[int] = [0, 1, 2]) -> CombatSession:
 	var s: CombatSession = CombatSession.new(SEED, _registry, _rules)
-	s.setup(_party(slots), [&"enemy.test_grunt", &"enemy.test_brute"])
+	s.setup(_party(slots), [&"enemy.fx_grunt", &"enemy.fx_brute"])
 	return s
 
 
@@ -36,14 +35,14 @@ func test_setup_builds_allies_and_enemies_from_content() -> void:
 	var st: CombatState = _session().state
 	assert_eq(st.allies.size(), 3)
 	assert_eq(st.enemies.size(), 2)
-	assert_eq(st.allies[1].character, &"character.test_mage")
+	assert_eq(st.allies[1].character, &"character.fx_mage")
 	assert_eq(st.allies[1].hp, 200)
 	assert_eq(st.allies[1].max_hp, 200)
 	assert_eq(st.allies[1].speed_min, 4)
 	assert_eq(st.allies[1].speed_max, 8)
 	assert_eq(st.allies[1].deck.cards.size(), 9)
 	assert_eq(st.allies[1].deck.draw_pile.size(), 9)
-	assert_eq(st.enemies[0].enemy, &"enemy.test_grunt")
+	assert_eq(st.enemies[0].enemy, &"enemy.fx_grunt")
 	assert_eq(st.enemies[0].hp, 150)
 	assert_eq(st.enemies[1].max_hp, 300)
 	assert_eq(st.enemies[1].parts[0].max_stagger, 400)
@@ -101,7 +100,7 @@ func test_same_seed_gives_same_starting_hands() -> void:
 	assert_eq(a.state_hash(), b.state_hash())
 	assert_eq(a.state.allies[0].deck.hand, b.state.allies[0].deck.hand)
 	var other: CombatSession = CombatSession.new(SEED + 1, _registry, _rules)
-	other.setup(_party([0, 1, 2]), [&"enemy.test_grunt"])
+	other.setup(_party([0, 1, 2]), [&"enemy.fx_grunt"])
 	_begin(other)
 	assert_ne(other.state.allies[0].deck.hand, a.state.allies[0].deck.hand)
 
@@ -251,7 +250,7 @@ func test_replay_of_begin_matches() -> void:
 		ReplayFile.from_bytes(ReplayFile.to_bytes(s)),
 		func(seed_value: int) -> DebuggableSession:
 			var fresh: CombatSession = CombatSession.new(seed_value, _registry, _rules)
-			fresh.setup(_party([0, 1, 2]), [&"enemy.test_grunt", &"enemy.test_brute"])
+			fresh.setup(_party([0, 1, 2]), [&"enemy.fx_grunt", &"enemy.fx_brute"])
 			return fresh
 	)
 	assert_true(out["matches"])

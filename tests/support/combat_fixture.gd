@@ -1,20 +1,29 @@
 class_name CombatFixture
 extends RefCounted
-## Test helper: a combat built from the test_* content under data/.
+## Test helper: a combat built from the fixture content under tests/fixtures/combat (never data/).
+
+const FIXTURE_DIR: String = "res://tests/fixtures/combat"
+const ENCOUNTER: StringName = &"encounter.fx_default"
 
 
 static func registry() -> ContentRegistry:
 	var reg: ContentRegistry = ContentRegistry.new()
-	reg.load_dir("res://data")
+	reg.load_dir(FIXTURE_DIR)
 	return reg
 
 
-## Not begun yet. Two enemies: test_grunt and test_brute.
+## One party member per slot, cycling through the fixture encounter's characters.
+static func party(reg: ContentRegistry, slots: Array[int]) -> Array[Dictionary]:
+	var encounter: EncounterDef = reg.get_def(ENCOUNTER)
+	return EncounterSetup.party(reg, encounter.characters, slots)
+
+
+## Not begun yet. Two enemies: fx_grunt and fx_brute.
 static func session(
 	reg: ContentRegistry, run_seed: int = 4242, slots: Array[int] = [0, 1, 2]
 ) -> CombatSession:
 	var s: CombatSession = CombatSession.new(run_seed, reg, reg.get_def(&"rules.combat"))
-	s.setup(TestEncounter.party(reg, slots), TestEncounter.ENEMIES)
+	s.setup(party(reg, slots), (reg.get_def(ENCOUNTER) as EncounterDef).enemies)
 	return s
 
 

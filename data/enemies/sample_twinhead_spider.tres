@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/enemy_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/combat/enemy_action_spec.gd" id="2"]
+[ext_resource type="Script" path="res://core/data/break_spec.gd" id="3"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="4"]
+[ext_resource type="Script" path="res://core/data/part_def.gd" id="5"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("4")
+op = &"damage"
+amount = 40
+
+[sub_resource type="Resource" id="action_2"]
+script = ExtResource("2")
+target_rule = &"random_ally"
+effects = Array[ExtResource("4")]([SubResource("effect_1")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("4")
+op = &"damage"
+amount = 12
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("4")
+op = &"apply_status"
+amount = 2
+status = &"status.poison"
+
+[sub_resource type="Resource" id="action_5"]
+script = ExtResource("2")
+target_rule = &"all_allies"
+effects = Array[ExtResource("4")]([SubResource("effect_3"), SubResource("effect_4")])
+
+[sub_resource type="Resource" id="break_6"]
+script = ExtResource("3")
+kind = &"disable"
+rounds = 2
+
+[sub_resource type="Resource" id="part_7"]
+script = ExtResource("5")
+max_stagger = 600
+speed_min = 6
+speed_max = 6
+actions = Array[ExtResource("2")]([SubResource("action_2"), SubResource("action_5")])
+breaks = Array[ExtResource("3")]([SubResource("break_6")])
+id = &"part.sample_twinhead_spider_fang"
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("4")
+op = &"slow_next_round"
+amount = 2
+
+[sub_resource type="Resource" id="action_9"]
+script = ExtResource("2")
+target_rule = &"random_ally"
+effects = Array[ExtResource("4")]([SubResource("effect_8")])
+
+[sub_resource type="Resource" id="effect_10"]
+script = ExtResource("4")
+op = &"draw_penalty_next_round"
+amount = 1
+
+[sub_resource type="Resource" id="action_11"]
+script = ExtResource("2")
+target_rule = &"random_ally"
+effects = Array[ExtResource("4")]([SubResource("effect_10")])
+
+[sub_resource type="Resource" id="effect_12"]
+script = ExtResource("4")
+op = &"slow_next_round"
+amount = 1
+
+[sub_resource type="Resource" id="action_13"]
+script = ExtResource("2")
+target_rule = &"random_ally"
+effects = Array[ExtResource("4")]([SubResource("effect_12")])
+
+[sub_resource type="Resource" id="break_14"]
+script = ExtResource("3")
+kind = &"permanent"
+
+[sub_resource type="Resource" id="break_15"]
+script = ExtResource("3")
+kind = &"expose"
+percent = 20
+
+[sub_resource type="Resource" id="part_16"]
+script = ExtResource("5")
+max_stagger = 600
+speed_min = 4
+speed_max = 4
+actions = Array[ExtResource("2")]([SubResource("action_9"), SubResource("action_11")])
+breaks = Array[ExtResource("3")]([SubResource("break_14"), SubResource("break_15")])
+broken_actions = Array[ExtResource("2")]([SubResource("action_13")])
+id = &"part.sample_twinhead_spider_spinneret"
+
+[resource]
+script = ExtResource("1")
+max_hp = 900
+parts = Array[ExtResource("5")]([SubResource("part_7"), SubResource("part_16")])
+id = &"enemy.sample_twinhead_spider"

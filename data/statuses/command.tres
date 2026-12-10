@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StatusDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/status_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+behavior = &"outgoing_percent"
+stack_role = &"rounds"
+stacking = &"add"
+expiry = &"round_end"
+percent = 20
+id = &"status.command"

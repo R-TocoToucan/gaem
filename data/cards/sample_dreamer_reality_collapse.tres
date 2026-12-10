@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/data/condition_spec.gd" id="2"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="3"]
+
+[sub_resource type="Resource" id="condition_1"]
+script = ExtResource("2")
+kind = &"gauge_tier_at_least"
+gauge = &"gauge.dissonance"
+value = 3
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+op = &"gauge_consume"
+target = &"self"
+gauge = &"gauge.dissonance"
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("3")
+op = &"damage"
+target = &"all_enemies"
+scale_by = &"consumed"
+scale_per = 1
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("3")
+op = &"apply_status"
+amount = 1
+target = &"all_enemies"
+status = &"status.collapse"
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("3")
+op = &"slow_next_round"
+amount = 2
+target = &"all_enemies"
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("3")
+op = &"damage"
+amount = 20
+target = &"all_allies"
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("3")
+op = &"apply_status"
+amount = 3
+target = &"all_allies"
+status = &"status.vulnerable"
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("3")
+op = &"energy_penalty_next_round"
+amount = 2
+target = &"self"
+
+[resource]
+script = ExtResource("1")
+owner = &"character.sample_dreamer"
+cost = 3
+rarity = &"rare"
+target_kind = &"none"
+effects = Array[ExtResource("3")]([SubResource("effect_2"), SubResource("effect_3"), SubResource("effect_4"), SubResource("effect_5"), SubResource("effect_6"), SubResource("effect_7"), SubResource("effect_8")])
+requires = SubResource("condition_1")
+id = &"card.sample_dreamer_reality_collapse"

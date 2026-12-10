@@ -11,7 +11,7 @@ func before_each() -> void:
 	_registry = CombatFixture.registry()
 	_registry.add(_golem())
 	_s = CombatFixture.session(_registry)
-	_s.setup(TestEncounter.party(_registry, [0, 1, 2]), [GOLEM])
+	_s.setup(CombatFixture.party(_registry, [0, 1, 2]), [GOLEM])
 	CombatFixture.submit(_s, CommandTypes.COMBAT_BEGIN)
 
 

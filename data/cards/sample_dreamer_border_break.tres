@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+op = &"damage"
+amount = 20
+target = &"all_enemies"
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+op = &"apply_status"
+amount = 3
+target = &"all_enemies"
+status = &"status.suppress"
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+op = &"slow_next_round"
+amount = 1
+target = &"all_enemies"
+
+[resource]
+script = ExtResource("1")
+owner = &"character.sample_dreamer"
+cost = 3
+rarity = &"rare"
+target_kind = &"none"
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+gauge_gain_percent = 150
+id = &"card.sample_dreamer_border_break"
