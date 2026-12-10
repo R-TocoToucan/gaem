@@ -183,6 +183,27 @@ func test_version_1_combat_save_migrates_to_current_version() -> void:
 	assert_eq(enemy.parts[0].cycle_index, restored.state.round)
 
 
+func test_version_3_combat_save_migrates_to_current_version() -> void:
+	var s: CombatSession = _session()
+	_begin(s)
+	var old: Dictionary = s.to_dict()
+	for ally: Dictionary in old["state"]["allies"]:
+		for key: String in ["gauges", "last_stand_uses", "cards_played_round"]:
+			ally.erase(key)
+	var migrations: Migrations = Migrations.new()
+	CombatMigrations.register(migrations)
+	var v3: SaveResult = SaveCodec.decode(SaveCodec.encode("combat", 3, old))
+	var upgraded: SaveResult = migrations.upgrade(v3)
+	assert_true(upgraded.ok)
+	assert_eq(upgraded.version, CombatSession.SAVE_VERSION)
+	var restored: CombatSession = CombatSession.new(0, _registry, _rules)
+	restored.load_dict(upgraded.data)
+	var ally: AllyState = restored.state.allies[0]
+	assert_true(ally.gauges.is_empty())
+	assert_eq(ally.last_stand_uses, 0)
+	assert_eq(ally.cards_played_round, 0)
+
+
 func test_loaded_combat_continues_like_the_original() -> void:
 	var s: CombatSession = _session()
 	_begin(s)
