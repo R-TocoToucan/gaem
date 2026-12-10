@@ -25,6 +25,8 @@ extends ContentDef
 @export var banner: bool = false
 @export var active_cost: int = 0
 @export var active_effects: Array[EffectSpec] = []
+## Passive flat damage changes for the owner's party while the banner is installed.
+@export var banner_modifiers: Array[BannerModifier] = []
 
 
 func type_prefix() -> StringName:
@@ -70,6 +72,13 @@ func _keyword_problems(registry: ContentRegistry, problems: Array[String]) -> vo
 		problems.append("card_triggers need a persistent card or a banner")
 	if not banner and (active_cost != 0 or not active_effects.is_empty()):
 		problems.append("active_cost and active_effects are only for banners")
+	if not banner and not banner_modifiers.is_empty():
+		problems.append("banner_modifiers are only for banners")
+	for modifier: BannerModifier in banner_modifiers:
+		if not BannerModifier.KINDS.has(modifier.kind):
+			problems.append("banner modifier kind '%s' is unknown" % modifier.kind)
+		if modifier.value <= 0:
+			problems.append("banner modifier value must be > 0 (is %d)" % modifier.value)
 	if active_cost < 0:
 		problems.append("active_cost must be >= 0 (is %d)" % active_cost)
 	for spec: EffectSpec in active_effects:

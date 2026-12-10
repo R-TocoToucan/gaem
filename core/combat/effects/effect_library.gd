@@ -162,9 +162,11 @@ func _apply_once(
 func _damage(
 	session: CombatSession, source: Dictionary, target: Dictionary, amount: int, ctx: CommandContext
 ) -> Array[Dictionary]:
-	return _hit(
-		session, source, target, _scaled_damage(session, source, target, amount), false, ctx
-	)
+	var scaled: int = _scaled_damage(session, source, target, amount)
+	# Damage with no source (damage over time, gauge effects) ignores flat banner terms.
+	if not source.is_empty() and UnitRef.is_ally(target):
+		scaled = maxi(0, scaled - Banners.flat(session, BannerModifier.INCOMING_FLAT))
+	return _hit(session, source, target, scaled, false, ctx)
 
 
 ## Lands `scaled` damage. Recoil is the source's own damage, flagged so gauges count it as recoil.
@@ -207,8 +209,9 @@ func _hit(
 	return results
 
 
-## base x (100 + attacker bonuses - penalties) / 100, then x (100 + target vulnerability) / 100.
-## Integer division, never below 0. Statuses and kits add their percentages here.
+## (base + attacker flat) x (100 + attacker bonuses - penalties) / 100, then
+## x (100 + target vulnerability) / 100. Integer division, never below 0. Statuses and kits add
+## their percentages here; the caller takes off the target's flat reduction.
 static func _scaled_damage(
 	session: CombatSession, source: Dictionary, target: Dictionary, base: int
 ) -> int:
@@ -225,6 +228,8 @@ static func _scaled_damage(
 			vulnerability += part.modifier_percent(BreakSpec.EXPOSE)
 	vulnerability += Statuses.incoming_percent(session, target)
 	vulnerability += Gauges.percent(session, target, GaugeModifier.INCOMING_PERCENT)
+	if not source.is_empty() and UnitRef.is_ally(source):
+		base += Banners.flat(session, BannerModifier.OUTGOING_FLAT)
 	var out: int = base * maxi(0, 100 + bonus) / 100
 	return out * maxi(0, 100 + vulnerability) / 100
 

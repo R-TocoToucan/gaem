@@ -14,6 +14,18 @@ static func reserved(session: CombatSession, ally: AllyState) -> int:
 	return count(ally) * session.rules.banner_energy_reserve
 
 
+## Sum of the `kind` modifiers of every installed banner in the party (banners help all allies).
+static func flat(session: CombatSession, kind: StringName) -> int:
+	var sum: int = 0
+	for ally: AllyState in session.state.allies:
+		for entry: Dictionary in ally.deck.banners:
+			var card: CardDef = session.registry.get_def(ally.deck.cards[entry["instance"]])
+			for modifier: BannerModifier in card.banner_modifiers:
+				if modifier.kind == kind:
+					sum += modifier.value
+	return sum
+
+
 static func installed_round(ally: AllyState, instance: int) -> int:
 	for entry: Dictionary in ally.deck.banners:
 		if entry["instance"] == instance:

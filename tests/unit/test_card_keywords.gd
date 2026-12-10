@@ -285,3 +285,40 @@ func test_banner_state_survives_save_and_load() -> void:
 	restored.load_dict(SaveCodec.decode(bytes).data)
 	assert_eq(restored.state_hash(), _s.state_hash())
 	assert_eq(Banners.count(restored.state.allies[0]), 1)
+
+
+func _flat_banner(name: String, kind: StringName, value: int) -> CardDef:
+	var card: CardDef = _card(name, 0, EffectTargets.KIND_NONE, [] as Array[EffectSpec])
+	card.banner = true
+	var modifier: BannerModifier = BannerModifier.new()
+	modifier.kind = kind
+	modifier.value = value
+	card.banner_modifiers = [modifier] as Array[BannerModifier]
+	return card
+
+
+func test_flat_banners_change_every_hit_dealt_and_taken() -> void:
+	var twice: EffectSpec = _damage(10)
+	twice.hits = 2
+	var attack: CardDef = _card("twice", 0, EffectTargets.KIND_ENEMY, [twice] as Array[EffectSpec])
+	var plus: CardDef = _flat_banner("plus", BannerModifier.OUTGOING_FLAT, 3)
+	var minus: CardDef = _flat_banner("minus", BannerModifier.INCOMING_FLAT, 2)
+	_start()
+	_play(attack, HIT)
+	assert_eq(1000 - _golem_hp(), 20, "no banner")
+	_play(plus)
+	_play(attack, HIT)
+	assert_eq(1000 - _golem_hp(), 20 + 26, "+3 on each of two hits")
+	var incoming: EffectSpec = _damage(10)
+	incoming.hits = 2
+	var ally: Array[Dictionary] = [UnitRef.ally(0)]
+	var enemy: Dictionary = UnitRef.enemy_part(0, 0)
+	_s.pipeline.run(
+		_s, [QueuedEffect.new(incoming, enemy, ally)] as Array[QueuedEffect], CommandContext.new(0)
+	)
+	assert_eq(200 - _hero_state().hp, 20, "no incoming banner")
+	_play(minus)
+	_s.pipeline.run(
+		_s, [QueuedEffect.new(incoming, enemy, ally)] as Array[QueuedEffect], CommandContext.new(0)
+	)
+	assert_eq(200 - _hero_state().hp, 20 + 16, "-2 on each of two hits")
