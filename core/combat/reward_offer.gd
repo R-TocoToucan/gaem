@@ -7,11 +7,7 @@ extends RefCounted
 ## `count` distinct cards from the character's reward pool that `deck` does not hold, in a
 ## stream-shuffled order. Fewer if the pool runs out.
 static func make(
-	registry: ContentRegistry,
-	character_def: CharacterDef,
-	deck: Array[StringName],
-	rng_stream: RngStream,
-	count: int
+	character_def: CharacterDef, deck: Array[StringName], rng_stream: RngStream, count: int
 ) -> Array[StringName]:
 	var candidates: Array[StringName] = []
 	for card: StringName in character_def.reward_pool:
@@ -30,9 +26,7 @@ static func for_party(session: CombatSession) -> Array[Dictionary]:
 		var deck: Array[StringName] = []
 		deck.assign(ally.deck.cards.values())
 		var def: CharacterDef = session.registry.get_def(ally.character)
-		var offers: Array[StringName] = make(
-			session.registry, def, deck, stream, session.rules.reward_offer_count
-		)
+		var offers: Array[StringName] = make(def, deck, stream, session.rules.reward_offer_count)
 		out.append({"slot": ally.slot, "character": ally.character, "deck": deck, "offers": offers})
 	return out
 

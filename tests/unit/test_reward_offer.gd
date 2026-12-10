@@ -15,7 +15,7 @@ func _knight() -> CharacterDef:
 
 func _offer(run_seed: int, deck: Array[StringName], count: int = 3) -> Array[StringName]:
 	var stream: RngStream = RngService.new(run_seed).stream(RngStreams.REWARD)
-	return RewardOffer.make(_registry, _knight(), deck, stream, count)
+	return RewardOffer.make(_knight(), deck, stream, count)
 
 
 func test_same_seed_and_deck_give_the_same_offers() -> void:
