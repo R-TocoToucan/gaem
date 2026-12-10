@@ -11,6 +11,10 @@ extends ContentDef
 @export var last_stand_gauge: StringName = &""
 @export var last_stand_min_tier: int = 0
 @export var last_stand_uses_per_combat: int = 0
+## The nine cards (deck_size) this character starts a combat with, as card IDs.
+@export var starter_deck: Array[StringName] = []
+## Cards the M1b-2 reward screen may offer this character.
+@export var reward_pool: Array[StringName] = []
 
 
 func type_prefix() -> StringName:
@@ -30,6 +34,12 @@ func validate(registry: ContentRegistry) -> Array[String]:
 			problems.append("gauge '%s' is not a gauge" % gauge)
 		elif (registry.get_def(gauge) as GaugeDef).owner != GaugeDef.OWNER_CHARACTER:
 			problems.append("gauge '%s' is not owned by a character" % gauge)
+	for list: Array[StringName] in [starter_deck, reward_pool]:
+		for card: StringName in list:
+			if not registry.has(card) or registry.get_def(card).type_prefix() != &"card":
+				problems.append("card '%s' does not exist" % card)
+			elif (registry.get_def(card) as CardDef).owner != id:
+				problems.append("card '%s' belongs to another character" % card)
 	if last_stand_gauge != &"":
 		if not gauges.has(last_stand_gauge):
 			problems.append("last_stand_gauge '%s' must be one of gauges" % last_stand_gauge)

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="2"]
+[ext_resource type="Script" path="res://core/data/card_trigger_spec.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+op = &"draw_next_round"
+amount = 1
+target = &"all_allies"
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+op = &"draw_next_round"
+amount = 1
+target = &"self"
+
+[sub_resource type="Resource" id="trigger_3"]
+script = ExtResource("3")
+listens_to = &"round.ended"
+effects = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[resource]
+script = ExtResource("1")
+owner = &"character.sample_warden"
+cost = 1
+rarity = &"uncommon"
+target_kind = &"none"
+banner = true
+active_cost = 1
+active_effects = Array[ExtResource("2")]([SubResource("effect_1")])
+card_triggers = Array[ExtResource("3")]([SubResource("trigger_3")])
+id = &"card.sample_warden_tactics_banner"

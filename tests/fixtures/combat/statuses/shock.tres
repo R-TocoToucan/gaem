@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StatusDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/status_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+behavior = &"damage_over_time"
+stack_role = &"power"
+stacking = &"add"
+expiry = &"combat"
+max_stacks = 5
+amount = 4
+id = &"status.shock"

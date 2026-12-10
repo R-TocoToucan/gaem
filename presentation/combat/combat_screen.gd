@@ -40,23 +40,37 @@ var _refresh_queued: bool = false
 func _ready() -> void:
 	_registry = ContentRegistry.new()
 	_registry.load_dir("res://data")
+	_timeline_title.text = Loc.text("UI_COMBAT_TIMELINE")
+	_end_turn.pressed.connect(_on_end_turn_pressed)
+	_to_title.pressed.connect(_on_to_title_pressed)
+	_start_encounter(EncounterSetup.DEFAULT_ID)
+
+
+## Starts a fresh combat; also the debug console's `encounter` command. Returns a message.
+func _start_encounter(encounter_id: StringName) -> String:
+	if not _registry.has(encounter_id) or _registry.get_def(encounter_id) is not EncounterDef:
+		return "unknown encounter: %s" % encounter_id
+	if _session != null:
+		_session.proc.bus.unsubscribe(_on_event)
 	var run_seed: int = randi()
-	_session = TestEncounter.create_session(run_seed, _registry)
+	_session = EncounterSetup.create_session(run_seed, _registry, encounter_id)
 	var slots: SlotTable = SlotTable.new()
 	for ally: AllyState in _session.state.allies:
 		slots.set_slot(ally.slot, ControllerKinds.LOCAL, 0)
 	_hub = ControllerHub.new(_session.proc, slots)
 	_session.proc.bus.subscribe(_on_event)
+	_selected = -1
 	_seed_label.text = Loc.text("UI_COMBAT_SEED", {"seed": run_seed})
-	_timeline_title.text = Loc.text("UI_COMBAT_TIMELINE")
-	_end_turn.pressed.connect(_on_end_turn_pressed)
-	_to_title.pressed.connect(_on_to_title_pressed)
 	_banner.visible = false
 	var overlay: Node = Router.debug_overlay()
 	if overlay != null:
-		overlay.set_session(_session, _make_session.bind(_registry))
+		overlay.set_session(
+			_session, EncounterSetup.create_session.bind(_registry, encounter_id), _start_encounter
+		)
 	_session.proc.submit(GameCommand.new(CommandTypes.COMBAT_BEGIN, -1, {}))
 	_session.proc.process_pending()
+	_queue_refresh()
+	return "started %s (seed %d)" % [encounter_id, run_seed]
 
 
 func _exit_tree() -> void:
@@ -66,10 +80,6 @@ func _exit_tree() -> void:
 	var overlay: Node = Router.debug_overlay()
 	if overlay != null:
 		overlay.set_session(null)
-
-
-static func _make_session(run_seed: int, registry: ContentRegistry) -> DebuggableSession:
-	return TestEncounter.create_session(run_seed, registry)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CharacterDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/character_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed_min = 4
+speed_max = 8
+max_hp = 200
+starter_deck = Array[StringName]([&"card.fx_mage_cleave", &"card.fx_mage_hinder", &"card.fx_mage_mend", &"card.fx_mage_cleave", &"card.fx_mage_hinder", &"card.fx_mage_mend", &"card.fx_mage_cleave", &"card.fx_mage_hinder", &"card.fx_mage_mend"])
+id = &"character.fx_mage"

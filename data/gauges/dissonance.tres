@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="GaugeDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/gauge_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="2"]
+[ext_resource type="Script" path="res://core/data/gauge_gain.gd" id="3"]
+[ext_resource type="Script" path="res://core/data/gauge_modifier.gd" id="4"]
+
+[sub_resource type="Resource" id="gain_1"]
+script = ExtResource("3")
+event = &"card_played"
+table = Array[int]([0, 0, 18, 30, 45])
+
+[sub_resource type="Resource" id="gain_2"]
+script = ExtResource("3")
+event = &"damage_blocked"
+amount = 1
+per = 10
+
+[sub_resource type="Resource" id="gain_3"]
+script = ExtResource("3")
+event = &"damage_taken_hp"
+amount = 1
+per = 5
+
+[sub_resource type="Resource" id="modifier_4"]
+script = ExtResource("4")
+tier = 1
+kind = &"outgoing_percent"
+percent = 10
+
+[sub_resource type="Resource" id="modifier_5"]
+script = ExtResource("4")
+tier = 1
+kind = &"incoming_percent"
+percent = 10
+
+[sub_resource type="Resource" id="modifier_6"]
+script = ExtResource("4")
+tier = 2
+kind = &"outgoing_percent"
+percent = 25
+
+[sub_resource type="Resource" id="modifier_7"]
+script = ExtResource("4")
+tier = 2
+kind = &"incoming_percent"
+percent = 20
+
+[sub_resource type="Resource" id="modifier_8"]
+script = ExtResource("4")
+tier = 2
+kind = &"round_start_self_damage"
+amount = 10
+
+[sub_resource type="Resource" id="modifier_9"]
+script = ExtResource("4")
+tier = 3
+kind = &"outgoing_percent"
+percent = 50
+
+[sub_resource type="Resource" id="modifier_10"]
+script = ExtResource("4")
+tier = 3
+kind = &"incoming_percent"
+percent = 30
+
+[sub_resource type="Resource" id="modifier_11"]
+script = ExtResource("4")
+tier = 3
+kind = &"round_start_self_damage"
+amount = 10
+
+[sub_resource type="Resource" id="modifier_12"]
+script = ExtResource("4")
+tier = 3
+kind = &"round_end_party_damage"
+amount = 10
+
+[sub_resource type="Resource" id="modifier_13"]
+script = ExtResource("4")
+tier = 3
+kind = &"draw_penalty"
+amount = 1
+
+[sub_resource type="Resource" id="effect_14"]
+script = ExtResource("2")
+op = &"damage"
+amount = 30
+target = &"all_enemies"
+
+[sub_resource type="Resource" id="effect_15"]
+script = ExtResource("2")
+op = &"damage"
+amount = 30
+target = &"all_allies"
+
+[sub_resource type="Resource" id="effect_16"]
+script = ExtResource("2")
+op = &"summon_enemy"
+target = &"self"
+enemy = &"enemy.sample_psychic_doppelganger"
+
+[resource]
+script = ExtResource("1")
+max_value = 100
+gains = Array[ExtResource("3")]([SubResource("gain_1"), SubResource("gain_2"), SubResource("gain_3")])
+round_end_decay = 8
+low_use_max_cards = 2
+low_use_decay = 10
+tiers = Array[int]([15, 35, 70])
+tier_effects = Array[ExtResource("4")]([SubResource("modifier_4"), SubResource("modifier_5"), SubResource("modifier_6"), SubResource("modifier_7"), SubResource("modifier_8"), SubResource("modifier_9"), SubResource("modifier_10"), SubResource("modifier_11"), SubResource("modifier_12"), SubResource("modifier_13")])
+on_max = Array[ExtResource("2")]([SubResource("effect_14"), SubResource("effect_15"), SubResource("effect_16")])
+id = &"gauge.dissonance"

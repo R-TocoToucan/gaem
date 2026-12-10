@@ -38,10 +38,10 @@ func _owner_of(card: StringName) -> int:
 
 
 func test_strike_pays_energy_discards_and_shield_absorbs_first() -> void:
-	var striker: int = _owner_of(&"card.test_knight_strike")
+	var striker: int = _owner_of(&"card.fx_knight_strike")
 	_s.state.current = UnitRef.ally(striker)
 	_slot = striker
-	var instance: int = CombatFixture.give_card(_s, striker, &"card.test_knight_strike")
+	var instance: int = CombatFixture.give_card(_s, striker, &"card.fx_knight_strike")
 	var target: Dictionary = UnitRef.enemy_part(0, 0)
 	_s.state.enemies[0].parts[0].shield = 10
 	var energy: int = _ally().energy
@@ -104,12 +104,12 @@ func test_rejected_play_changes_nothing() -> void:
 
 
 func test_killing_the_last_enemy_part_wins_at_once() -> void:
-	var striker: int = _owner_of(&"card.test_knight_strike")
+	var striker: int = _owner_of(&"card.fx_knight_strike")
 	_s.state.current = UnitRef.ally(striker)
 	_slot = striker
 	_s.state.enemies[1].hp = 0
 	_s.state.enemies[0].hp = 20
-	var instance: int = CombatFixture.give_card(_s, striker, &"card.test_knight_strike")
+	var instance: int = CombatFixture.give_card(_s, striker, &"card.fx_knight_strike")
 	CombatFixture.play(_s, striker, instance, UnitRef.enemy_part(0, 0))
 	assert_eq(_s.state.phase, CombatState.PHASE_WON)
 	assert_eq(CombatFixture.last_event(_s).type, EventTypes.COMBAT_WON)
@@ -117,32 +117,32 @@ func test_killing_the_last_enemy_part_wins_at_once() -> void:
 
 
 func test_guard_cleave_mend_and_rally_effects() -> void:
-	var knight: int = _owner_of(&"card.test_knight_guard")
-	var mage: int = _owner_of(&"card.test_mage_cleave")
+	var knight: int = _owner_of(&"card.fx_knight_guard")
+	var mage: int = _owner_of(&"card.fx_mage_cleave")
 	_s.state.current = UnitRef.ally(knight)
-	var guard: int = CombatFixture.give_card(_s, knight, &"card.test_knight_guard")
+	var guard: int = CombatFixture.give_card(_s, knight, &"card.fx_knight_guard")
 	CombatFixture.play(_s, knight, guard)
 	assert_eq(UnitRef.unit_state(_s.state, UnitRef.ally(knight)).shield, 25)
 	_s.state.current = UnitRef.ally(mage)
-	var cleave: int = CombatFixture.give_card(_s, mage, &"card.test_mage_cleave")
+	var cleave: int = CombatFixture.give_card(_s, mage, &"card.fx_mage_cleave")
 	CombatFixture.play(_s, mage, cleave)
 	assert_eq(_s.state.enemies[0].hp, 150 - 20)
 	assert_eq(_s.state.enemies[1].hp, 300 - 20)
 	UnitRef.unit_state(_s.state, UnitRef.ally(knight)).hp = 100
-	var mend: int = CombatFixture.give_card(_s, mage, &"card.test_mage_mend")
+	var mend: int = CombatFixture.give_card(_s, mage, &"card.fx_mage_mend")
 	CombatFixture.play(_s, mage, mend, UnitRef.ally(knight))
 	assert_eq(UnitRef.unit_state(_s.state, UnitRef.ally(knight)).hp, 130)
-	var rogue: int = _owner_of(&"card.test_rogue_rally")
-	var rally: int = CombatFixture.give_card(_s, rogue, &"card.test_rogue_rally")
+	var rogue: int = _owner_of(&"card.fx_rogue_rally")
+	var rally: int = CombatFixture.give_card(_s, rogue, &"card.fx_rogue_rally")
 	_s.state.current = UnitRef.ally(rogue)
 	CombatFixture.play(_s, rogue, rally, UnitRef.ally(knight))
 	assert_eq(UnitRef.unit_state(_s.state, UnitRef.ally(knight)).draw_bonus_next_round, 1)
 
 
 func test_rally_bonus_draws_extra_card_next_round_only() -> void:
-	var rogue: int = _owner_of(&"card.test_rogue_rally")
+	var rogue: int = _owner_of(&"card.fx_rogue_rally")
 	_s.state.current = UnitRef.ally(rogue)
-	var rally: int = CombatFixture.give_card(_s, rogue, &"card.test_rogue_rally")
+	var rally: int = CombatFixture.give_card(_s, rogue, &"card.fx_rogue_rally")
 	CombatFixture.play(_s, rogue, rally, UnitRef.ally(rogue))
 	var hand_before: int = UnitRef.unit_state(_s.state, UnitRef.ally(rogue)).deck.hand.size()
 	while _s.state.round == 1:

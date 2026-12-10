@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CharacterDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/character_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed_min = 4
+speed_max = 7
+max_hp = 200
+starter_deck = Array[StringName]([&"card.sample_storm_flash", &"card.sample_storm_insulate", &"card.sample_storm_focus", &"card.sample_storm_static_bolt", &"card.sample_storm_high_voltage", &"card.sample_storm_arc", &"card.sample_storm_spasm", &"card.sample_storm_sense", &"card.sample_storm_thunderfall"])
+reward_pool = Array[StringName]([&"card.sample_storm_triple_bolt", &"card.sample_storm_static_ward", &"card.sample_storm_jolt", &"card.sample_storm_current_net", &"card.sample_storm_overload", &"card.sample_storm_nerve_block", &"card.sample_storm_chain_lightning", &"card.sample_storm_chain_spasm"])
+id = &"character.sample_storm"

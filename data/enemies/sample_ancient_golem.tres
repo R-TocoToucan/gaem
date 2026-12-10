@@ -1,0 +1,170 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/enemy_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/combat/enemy_action_spec.gd" id="2"]
+[ext_resource type="Script" path="res://core/data/break_spec.gd" id="3"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="4"]
+[ext_resource type="Script" path="res://core/data/part_def.gd" id="5"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("4")
+op = &"apply_status"
+amount = 1
+status = &"status.command"
+
+[sub_resource type="Resource" id="action_2"]
+script = ExtResource("2")
+target_rule = &"same_enemy_other_parts"
+effects = Array[ExtResource("4")]([SubResource("effect_1")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("4")
+op = &"damage"
+amount = 20
+
+[sub_resource type="Resource" id="action_4"]
+script = ExtResource("2")
+target_rule = &"all_allies"
+effects = Array[ExtResource("4")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="break_5"]
+script = ExtResource("3")
+kind = &"disable"
+rounds = 2
+
+[sub_resource type="Resource" id="part_6"]
+script = ExtResource("5")
+max_stagger = 360
+speed_min = 5
+speed_max = 5
+actions = Array[ExtResource("2")]([SubResource("action_2"), SubResource("action_4")])
+breaks = Array[ExtResource("3")]([SubResource("break_5")])
+id = &"part.sample_ancient_golem_head"
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("4")
+op = &"damage"
+amount = 60
+
+[sub_resource type="Resource" id="action_8"]
+script = ExtResource("2")
+target_rule = &"lowest_hp_ally"
+effects = Array[ExtResource("4")]([SubResource("effect_7")])
+
+[sub_resource type="Resource" id="action_9"]
+script = ExtResource("2")
+target_rule = &"self"
+idle = true
+
+[sub_resource type="Resource" id="effect_10"]
+script = ExtResource("4")
+op = &"damage"
+amount = 25
+
+[sub_resource type="Resource" id="action_11"]
+script = ExtResource("2")
+target_rule = &"random_ally"
+effects = Array[ExtResource("4")]([SubResource("effect_10")])
+
+[sub_resource type="Resource" id="action_12"]
+script = ExtResource("2")
+target_rule = &"self"
+idle = true
+
+[sub_resource type="Resource" id="break_13"]
+script = ExtResource("3")
+kind = &"permanent"
+
+[sub_resource type="Resource" id="part_14"]
+script = ExtResource("5")
+max_stagger = 320
+speed_min = 3
+speed_max = 3
+actions = Array[ExtResource("2")]([SubResource("action_8"), SubResource("action_9")])
+breaks = Array[ExtResource("3")]([SubResource("break_13")])
+broken_actions = Array[ExtResource("2")]([SubResource("action_11"), SubResource("action_12")])
+id = &"part.sample_ancient_golem_left_arm"
+
+[sub_resource type="Resource" id="effect_15"]
+script = ExtResource("4")
+op = &"damage"
+amount = 16
+
+[sub_resource type="Resource" id="action_16"]
+script = ExtResource("2")
+target_rule = &"all_allies"
+effects = Array[ExtResource("4")]([SubResource("effect_15")])
+
+[sub_resource type="Resource" id="effect_17"]
+script = ExtResource("4")
+op = &"damage"
+amount = 28
+
+[sub_resource type="Resource" id="effect_18"]
+script = ExtResource("4")
+op = &"energy_penalty_next_round"
+amount = 1
+
+[sub_resource type="Resource" id="action_19"]
+script = ExtResource("2")
+target_rule = &"random_ally"
+effects = Array[ExtResource("4")]([SubResource("effect_17"), SubResource("effect_18")])
+
+[sub_resource type="Resource" id="break_20"]
+script = ExtResource("3")
+kind = &"weaken"
+rounds = 3
+percent = 50
+
+[sub_resource type="Resource" id="part_21"]
+script = ExtResource("5")
+max_stagger = 320
+speed_min = 7
+speed_max = 7
+actions = Array[ExtResource("2")]([SubResource("action_16"), SubResource("action_19")])
+breaks = Array[ExtResource("3")]([SubResource("break_20")])
+id = &"part.sample_ancient_golem_right_arm"
+
+[sub_resource type="Resource" id="action_22"]
+script = ExtResource("2")
+target_rule = &"self"
+idle = true
+
+[sub_resource type="Resource" id="action_23"]
+script = ExtResource("2")
+target_rule = &"self"
+idle = true
+
+[sub_resource type="Resource" id="effect_24"]
+script = ExtResource("4")
+op = &"damage"
+amount = 70
+
+[sub_resource type="Resource" id="action_25"]
+script = ExtResource("2")
+target_rule = &"all_allies"
+effects = Array[ExtResource("4")]([SubResource("effect_24")])
+
+[sub_resource type="Resource" id="break_26"]
+script = ExtResource("3")
+kind = &"reset_cycle"
+
+[sub_resource type="Resource" id="break_27"]
+script = ExtResource("3")
+kind = &"expose"
+percent = 25
+
+[sub_resource type="Resource" id="part_28"]
+script = ExtResource("5")
+max_stagger = 450
+speed_min = 1
+speed_max = 1
+actions = Array[ExtResource("2")]([SubResource("action_22"), SubResource("action_23"), SubResource("action_25")])
+breaks = Array[ExtResource("3")]([SubResource("break_26"), SubResource("break_27")])
+id = &"part.sample_ancient_golem_core"
+
+[resource]
+script = ExtResource("1")
+max_hp = 1200
+parts = Array[ExtResource("5")]([SubResource("part_6"), SubResource("part_14"), SubResource("part_21"), SubResource("part_28")])
+id = &"enemy.sample_ancient_golem"

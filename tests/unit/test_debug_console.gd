@@ -102,3 +102,12 @@ func test_replay_names_cannot_leave_the_folder() -> void:
 	assert_string_contains(_console.execute("replay_save ../evil"), "usage")
 	assert_string_contains(_console.execute("replay_save a/b"), "usage")
 	assert_string_contains(_console.execute("replay_check"), "usage")
+
+
+func test_encounter_command_passes_the_id_to_the_starter() -> void:
+	assert_eq(_console.execute("encounter x"), "no session")
+	_console.encounter_starter = func(id: StringName) -> String: return "started %s" % id
+	assert_eq(
+		_console.execute("encounter encounter.sample_hounds"), "started encounter.sample_hounds"
+	)
+	assert_eq(_console.execute("encounter"), "usage: encounter <id>")

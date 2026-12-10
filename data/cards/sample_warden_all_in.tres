@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+op = &"damage"
+amount = 46
+target = &"chosen"
+recoil_percent = 30
+
+[resource]
+script = ExtResource("1")
+owner = &"character.sample_warden"
+cost = 2
+rarity = &"starter"
+target_kind = &"enemy"
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+id = &"card.sample_warden_all_in"

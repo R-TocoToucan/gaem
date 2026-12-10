@@ -23,13 +23,19 @@ func _ready() -> void:
 	_filter.text_changed.connect(_on_filter_changed)
 
 
-## Point the tools at a session (null detaches). `factory` is func(seed: int) -> DebuggableSession.
-func set_session(session: DebuggableSession, factory: Callable = Callable()) -> void:
+## Point the tools at a session (null detaches). `factory` is func(seed: int) -> DebuggableSession;
+## `encounter_starter` is func(encounter_id: StringName) -> String (the screen restarts itself).
+func set_session(
+	session: DebuggableSession,
+	factory: Callable = Callable(),
+	encounter_starter: Callable = Callable()
+) -> void:
 	if _subscribed_to != null:
 		_subscribed_to.unsubscribe(_on_event)
 		_subscribed_to = null
 	console.session = session
 	console.session_factory = factory
+	console.encounter_starter = encounter_starter
 	_event_lines.clear()
 	_event_types.clear()
 	if session != null:

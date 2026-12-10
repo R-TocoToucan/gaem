@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="2"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+op = &"damage"
+amount = 16
+target = &"chosen"
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+op = &"apply_status"
+amount = 2
+target = &"chosen"
+status = &"status.shock"
+
+[resource]
+script = ExtResource("1")
+owner = &"character.sample_storm"
+cost = 2
+rarity = &"starter"
+target_kind = &"enemy"
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+id = &"card.sample_storm_high_voltage"

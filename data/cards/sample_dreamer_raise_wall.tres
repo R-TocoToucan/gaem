@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CardDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/card_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/data/condition_spec.gd" id="2"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+op = &"shield"
+amount = 28
+target = &"chosen"
+
+[sub_resource type="Resource" id="condition_2"]
+script = ExtResource("2")
+kind = &"gauge_tier_at_least"
+gauge = &"gauge.dissonance"
+value = 1
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("3")
+op = &"shield"
+amount = 8
+target = &"chosen"
+condition = SubResource("condition_2")
+
+[resource]
+script = ExtResource("1")
+owner = &"character.sample_dreamer"
+cost = 2
+rarity = &"starter"
+target_kind = &"ally"
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_3")])
+id = &"card.sample_dreamer_raise_wall"
