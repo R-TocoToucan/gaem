@@ -7,12 +7,15 @@ const VERSION: int = 1
 const WINDOW_MODES: Array[String] = ["windowed", "fullscreen", "borderless"]
 const DEFAULT_WINDOW_MODE: String = "windowed"
 const DEFAULT_LANGUAGE: String = "ko"
+const PLAYBACK_SPEEDS: Array[int] = [1, 2, 4]
 const DEFAULT_VOLUMES: Dictionary[String, int] = {"master": 80, "music": 70, "sfx": 80, "ui": 80}
 
 var path: String = DEFAULT_PATH
 var window_mode: String = DEFAULT_WINDOW_MODE
 var language: String = DEFAULT_LANGUAGE
 var volumes: Dictionary[String, int] = DEFAULT_VOLUMES.duplicate()
+## Combat playback speed multiplier; one of PLAYBACK_SPEEDS.
+var playback_speed: int = PLAYBACK_SPEEDS[0]
 
 
 ## Reads `path`. Missing file, bad keys, or an unknown version fall back to defaults; never fails.
@@ -34,6 +37,9 @@ func load_settings() -> void:
 	var lang: Variant = cfg.get_value("locale", "language", 0)
 	if lang is String and not lang.is_empty():
 		language = lang
+	var speed: Variant = cfg.get_value("combat", "playback_speed", 0)
+	if speed is int and PLAYBACK_SPEEDS.has(speed):
+		playback_speed = speed
 	for key: String in DEFAULT_VOLUMES:
 		var vol: Variant = cfg.get_value("audio", key, -1)
 		if vol is int and vol >= 0 and vol <= 100:
@@ -48,6 +54,7 @@ func save_settings() -> Error:
 	for key: String in DEFAULT_VOLUMES:
 		cfg.set_value("audio", key, volumes[key])
 	cfg.set_value("locale", "language", language)
+	cfg.set_value("combat", "playback_speed", playback_speed)
 	return cfg.save(path)
 
 
@@ -55,6 +62,7 @@ func reset_to_defaults() -> void:
 	window_mode = DEFAULT_WINDOW_MODE
 	language = DEFAULT_LANGUAGE
 	volumes = DEFAULT_VOLUMES.duplicate()
+	playback_speed = PLAYBACK_SPEEDS[0]
 
 
 ## Pushes window mode, volumes, and locale to the engine.

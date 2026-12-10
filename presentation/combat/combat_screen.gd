@@ -14,6 +14,7 @@ const CARD_ACTIONS: Array[StringName] = [
 	InputActions.CARD_8,
 	InputActions.CARD_9,
 ]
+const CONFIG: PresentationConfig = preload("res://presentation/combat/presentation.tres")
 const DIMMED: Color = Color(1, 1, 1, 0.35)
 const HIGHLIGHT: Color = Color(1.0, 0.9, 0.5)
 
@@ -23,9 +24,15 @@ var _hub: ControllerHub
 ## Instance ID of the selected hand card, or -1.
 var _selected: int = -1
 var _refresh_queued: bool = false
+var _playback: CombatPlayback = CombatPlayback.new()
+## Floating numbers live here, above the panels (which are rebuilt on every redraw).
+var _floats: Control = Control.new()
+## Unit panels of the last redraw, by CombatPlayback.unit_key.
+var _panels: Dictionary[String, Control] = {}
 
 @onready var _round_label: Label = $Margin/Root/TopBar/RoundLabel
 @onready var _field_label: Label = $Margin/Root/TopBar/FieldGaugeLabel
+@onready var _speed_label: Label = $Margin/Root/TopBar/SpeedLabel
 @onready var _seed_label: Label = $Margin/Root/TopBar/SeedLabel
 @onready var _enemy_row: HBoxContainer = $Margin/Root/EnemyRow
 @onready var _timeline_title: Label = $Margin/Root/TimelineTitle
@@ -42,6 +49,14 @@ func _ready() -> void:
 	_registry = ContentRegistry.new()
 	_registry.load_dir("res://data")
 	_timeline_title.text = Loc.text("UI_COMBAT_TIMELINE")
+	_floats.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_floats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_floats)
+	add_child(_playback)
+	_playback.speed = Settings.playback_speed
+	_playback.beat_started.connect(_show_beat)
+	_playback.event_finished.connect(_queue_refresh)
+	_playback.drained.connect(_queue_refresh)
 	_end_turn.pressed.connect(_on_end_turn_pressed)
 	_to_title.pressed.connect(_on_to_title_pressed)
 	_start_encounter(EncounterSetup.DEFAULT_ID)
@@ -60,6 +75,9 @@ func _start_encounter(encounter_id: StringName) -> String:
 		slots.set_slot(ally.slot, ControllerKinds.LOCAL, 0)
 	_hub = ControllerHub.new(_session.proc, slots)
 	_session.proc.bus.subscribe(_on_event)
+	_playback.setup(_session, CONFIG)
+	for child: Node in _floats.get_children():
+		child.queue_free()
 	_selected = -1
 	_seed_label.text = Loc.text("UI_COMBAT_SEED", {"seed": run_seed})
 	_banner.visible = false
@@ -89,6 +107,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_select_card(i)
 			return
+	if event.is_action_pressed(InputActions.PLAYBACK_SPEED):
+		get_viewport().set_input_as_handled()
+		_cycle_speed()
+		return
+	if event.is_action_pressed(InputActions.PLAYBACK_SKIP):
+		get_viewport().set_input_as_handled()
+		_playback.skip()
+		return
 	if event.is_action_pressed(InputActions.END_TURN):
 		get_viewport().set_input_as_handled()
 		_on_end_turn_pressed()
@@ -104,7 +130,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().paused = true
 
 
-func _on_event(_event: GameEvent) -> void:
+func _on_event(event: GameEvent) -> void:
+	if CombatBeats.is_queued(event.type):
+		_playback.enqueue(event)
+	_queue_refresh()
+
+
+func _cycle_speed() -> void:
+	var speeds: Array[int] = Settings.PLAYBACK_SPEEDS
+	Settings.playback_speed = speeds[(speeds.find(Settings.playback_speed) + 1) % speeds.size()]
+	_playback.speed = Settings.playback_speed
+	Settings.save_settings()
 	_queue_refresh()
 
 
@@ -123,19 +159,24 @@ func _active() -> bool:
 	)
 
 
+## True when the player may act: it is an ally's turn and no beat is still playing.
+func _can_act() -> bool:
+	return _active() and not _playback.busy()
+
+
 func _current_ally() -> AllyState:
 	return UnitRef.unit_state(_session.state, _session.state.current)
 
 
 func _select_card(index: int) -> void:
-	if not _active():
+	if not _can_act():
 		return
 	var hand: Array[int] = _current_ally().deck.hand
 	if index >= hand.size():
 		return
 	var instance: int = hand[index]
 	var card: CardDef = _card_of(instance)
-	if _current_ally().energy < card.cost:
+	if not _available(instance):
 		return
 	if card.target_kind == EffectTargets.KIND_NONE:
 		_play(instance, {})
@@ -145,21 +186,41 @@ func _select_card(index: int) -> void:
 
 
 func _on_unit_input(event: InputEvent, ref: Dictionary) -> void:
-	if not event.is_action_pressed(InputActions.CONFIRM) or _selected < 0 or not _active():
+	if not event.is_action_pressed(InputActions.CONFIRM) or _selected < 0 or not _can_act():
 		return
 	var card: CardDef = _card_of(_selected)
 	if CardPlay.is_valid_target(_session.state, card.target_kind, ref):
 		_play(_selected, ref)
 
 
+## An installed banner stays in hand; playing it again means activating it.
 func _play(instance: int, target: Dictionary) -> void:
 	_selected = -1
 	var slot: int = _session.state.current["slot"]
-	_submit(GameCommand.new(CommandTypes.CARD_PLAY, slot, {"instance": instance, "target": target}))
+	var type: StringName = (
+		CommandTypes.BANNER_ACTIVATE if _installed(instance) else CommandTypes.CARD_PLAY
+	)
+	_submit(GameCommand.new(type, slot, {"instance": instance, "target": target}))
+
+
+func _installed(instance: int) -> bool:
+	return Banners.installed_round(_current_ally(), instance) >= 0
+
+
+## Enough energy and, for an installed banner, not the round it was installed in.
+func _available(instance: int) -> bool:
+	var ally: AllyState = _current_ally()
+	var card: CardDef = _card_of(instance)
+	if not _installed(instance):
+		return ally.energy >= card.cost
+	return (
+		ally.energy >= card.active_cost
+		and Banners.installed_round(ally, instance) != _session.state.round
+	)
 
 
 func _on_end_turn_pressed() -> void:
-	if _active():
+	if _can_act():
 		_selected = -1
 		_submit(GameCommand.new(CommandTypes.TURN_END, _session.state.current["slot"], {}))
 
@@ -188,6 +249,7 @@ func _refresh() -> void:
 	var state: CombatState = _session.state
 	if _selected >= 0 and (not _active() or not _current_ally().deck.hand.has(_selected)):
 		_selected = -1
+	_panels.clear()
 	_round_label.text = Loc.text("UI_COMBAT_ROUND", {"round": state.round})
 	_draw_field_gauges()
 	_draw_enemies()
@@ -195,14 +257,37 @@ func _refresh() -> void:
 	_draw_allies()
 	_draw_hand()
 	_end_turn.text = Loc.text("UI_COMBAT_END_TURN")
-	_end_turn.disabled = not _active()
-	var over: bool = state.phase == CombatState.PHASE_WON or state.phase == CombatState.PHASE_LOST
+	_end_turn.disabled = not _can_act()
+	_speed_label.text = (
+		"  "
+		. join(
+			[
+				Loc.text(
+					"UI_COMBAT_SPEED",
+					{"speed": _playback.speed, "key": _key_text(InputActions.PLAYBACK_SPEED)}
+				),
+				Loc.text("UI_COMBAT_SKIP", {"key": _key_text(InputActions.PLAYBACK_SKIP)}),
+			]
+		)
+	)
+	var over: bool = (
+		(state.phase == CombatState.PHASE_WON or state.phase == CombatState.PHASE_LOST)
+		and not _playback.busy()
+	)
 	_banner.visible = over
 	if over:
 		_result_label.text = Loc.text(
 			"UI_COMBAT_WON" if state.phase == CombatState.PHASE_WON else "UI_COMBAT_LOST"
 		)
 		_to_title.text = Loc.text("UI_COMBAT_TO_TITLE")
+
+
+## The first key bound to `action`, as the player's keymap shows it.
+func _key_text(action: StringName) -> String:
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			return (event as InputEventKey).as_text_physical_keycode()
+	return ""
 
 
 func _clear(row: Control) -> void:
@@ -216,22 +301,12 @@ func _draw_field_gauges() -> void:
 	var parts: Array[String] = []
 	for attribute: ContentDef in _registry.all_of(&"attribute"):
 		var gauge: GaugeDef = _registry.get_def((attribute as AttributeDef).gauge)
-		(
-			parts
-			. append(
-				(
-					Loc
-					. text(
-						"UI_COMBAT_FIELD_GAUGE",
-						{
-							"name": Loc.text(attribute.name_key()),
-							"value": _session.state.field_gauges.get(String(gauge.id), 0),
-							"max": gauge.max_value,
-						}
-					)
-				)
-			)
-		)
+		var args: Dictionary = {
+			"name": Loc.text(attribute.name_key()),
+			"value": _session.state.field_gauges.get(String(gauge.id), 0),
+			"max": gauge.max_value,
+		}
+		parts.append(Loc.text("UI_COMBAT_FIELD_GAUGE", args))
 	_field_label.text = "  ".join(parts)
 
 
@@ -241,8 +316,8 @@ func _draw_enemies() -> void:
 		for i: int in e.parts.size():
 			var part: PartState = e.parts[i]
 			var ref: Dictionary = UnitRef.enemy_part(e.index, i)
-			var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _vitals(e, part)]
-			if e.hp <= 0:
+			var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _vitals(e, i)]
+			if e.hp + _playback.hp_lag(ref) <= 0:
 				lines.append(Loc.text("UI_COMBAT_DOWN"))
 			else:
 				var intent: String = CombatText.intent_text(_session, ref)
@@ -257,19 +332,26 @@ func _draw_allies() -> void:
 		var ref: Dictionary = UnitRef.ally(a.slot)
 		var lines: PackedStringArray = [CombatText.unit_name(_session, ref), _ally_vitals(a)]
 		lines.append(Loc.text("UI_COMBAT_ENERGY", {"amount": a.energy}))
-		if a.hp <= 0:
+		if a.hp + _playback.hp_lag(ref) <= 0:
 			lines.append(Loc.text("UI_COMBAT_DOWN"))
 		var acting: bool = _active() and _session.state.current == ref
 		_ally_row.add_child(_unit_panel("\n".join(lines), ref, acting))
 
 
 ## Shared enemy HP and the part's own shield and stagger.
-func _vitals(e: EnemyState, part: PartState) -> String:
-	var text: String = Loc.text("UI_COMBAT_HP", {"hp": e.hp, "max": e.max_hp})
-	if part.shield > 0:
-		text += "  " + Loc.text("UI_COMBAT_SHIELD", {"amount": part.shield})
+## Numbers are the final state plus what the queued events have not yet taken off.
+func _vitals(e: EnemyState, part_index: int) -> String:
+	var part: PartState = e.parts[part_index]
+	var ref: Dictionary = UnitRef.enemy_part(e.index, part_index)
+	var text: String = Loc.text(
+		"UI_COMBAT_HP", {"hp": e.hp + _playback.hp_lag(ref), "max": e.max_hp}
+	)
+	var shield: int = part.shield + _playback.shield_lag(ref)
+	if shield > 0:
+		text += "  " + Loc.text("UI_COMBAT_SHIELD", {"amount": shield})
 	var stagger: String = Loc.text(
-		"UI_COMBAT_STAGGER", {"stagger": part.stagger, "max": part.max_stagger}
+		"UI_COMBAT_STAGGER",
+		{"stagger": part.stagger + _playback.stagger_lag(ref), "max": part.max_stagger}
 	)
 	if part.broken:
 		stagger += " " + Loc.text("UI_COMBAT_BROKEN")
@@ -277,9 +359,13 @@ func _vitals(e: EnemyState, part: PartState) -> String:
 
 
 func _ally_vitals(unit: AllyState) -> String:
-	var text: String = Loc.text("UI_COMBAT_HP", {"hp": unit.hp, "max": unit.max_hp})
-	if unit.shield > 0:
-		text += "  " + Loc.text("UI_COMBAT_SHIELD", {"amount": unit.shield})
+	var ref: Dictionary = UnitRef.ally(unit.slot)
+	var text: String = Loc.text(
+		"UI_COMBAT_HP", {"hp": unit.hp + _playback.hp_lag(ref), "max": unit.max_hp}
+	)
+	var shield: int = unit.shield + _playback.shield_lag(ref)
+	if shield > 0:
+		text += "  " + Loc.text("UI_COMBAT_SHIELD", {"amount": shield})
 	return text
 
 
@@ -312,8 +398,10 @@ func _draw_hand() -> void:
 		var instance: int = ally.deck.hand[i]
 		var card: CardDef = _card_of(instance)
 		var button: Button = Button.new()
-		button.text = CombatText.card_text(card)
-		button.disabled = ally.energy < card.cost
+		button.text = (
+			CombatText.banner_text(card) if _installed(instance) else CombatText.card_text(card)
+		)
+		button.disabled = not _available(instance) or _playback.busy()
 		if instance == _selected:
 			button.modulate = HIGHLIGHT
 		button.pressed.connect(_select_card.bind(i))
@@ -341,4 +429,44 @@ func _unit_panel(text: String, ref: Dictionary, acting: bool) -> PanelContainer:
 	elif UnitRef.is_down(_session.state, ref):
 		panel.modulate = DIMMED
 	panel.gui_input.connect(_on_unit_input.bind(ref))
+	_panels[CombatPlayback.unit_key(ref)] = panel
 	return panel
+
+
+# --- playback beats ---
+
+
+func _show_beat(beat: Dictionary) -> void:
+	var origin: Vector2 = get_global_rect().get_center()
+	var panel: Control = null
+	if beat["anchor"] == CombatBeats.ANCHOR_FIELD:
+		origin = _field_label.get_global_rect().get_center()
+	elif beat["anchor"] == CombatBeats.ANCHOR_UNIT:
+		panel = _panels.get(CombatPlayback.unit_key(beat["unit"]))
+		if panel != null:
+			var rect: Rect2 = panel.get_global_rect()
+			origin = Vector2(rect.get_center().x, rect.position.y)
+	var floats: Array[Dictionary] = beat["floats"]
+	for i: int in floats.size():
+		var shift: float = (i - (floats.size() - 1) / 2.0) * CONFIG.float_spread
+		_float(floats[i], origin + Vector2(shift, 0.0))
+	if beat["flash"] and panel != null:
+		var tween: Tween = panel.create_tween().set_speed_scale(_playback.speed)
+		tween.tween_property(panel, "self_modulate", CONFIG.flash_color, CONFIG.flash_seconds / 2)
+		tween.tween_property(panel, "self_modulate", Color.WHITE, CONFIG.flash_seconds / 2)
+
+
+## A label that rises and fades over the target, then frees itself.
+func _float(entry: Dictionary, origin: Vector2) -> void:
+	var label: Label = Label.new()
+	label.text = entry["text"]
+	label.modulate = entry["color"]
+	label.add_theme_font_size_override("font_size", CONFIG.float_font_size)
+	_floats.add_child(label)
+	label.global_position = origin - label.size / 2.0
+	var tween: Tween = label.create_tween().set_speed_scale(_playback.speed).set_parallel(true)
+	tween.tween_property(
+		label, "position:y", label.position.y - CONFIG.float_distance, CONFIG.float_seconds
+	)
+	tween.tween_property(label, "modulate:a", 0.0, CONFIG.float_seconds)
+	tween.chain().tween_callback(label.queue_free)

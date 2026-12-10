@@ -30,6 +30,15 @@ static func card_text(card: CardDef) -> String:
 	return "%s\n%s" % [title, effects_text(card.effects)]
 
 
+## An installed banner shows its active cost and effects, with a mark.
+static func banner_text(card: CardDef) -> String:
+	var title: String = Loc.text(
+		"UI_COMBAT_CARD", {"name": Loc.text(card.name_key()), "cost": card.active_cost}
+	)
+	var mark: String = Loc.text("UI_COMBAT_BANNER_INSTALLED")
+	return "%s %s\n%s" % [title, mark, effects_text(card.active_effects)]
+
+
 ## Display name of an ally (its character) or an enemy part (its enemy).
 static func unit_name(session: CombatSession, ref: Dictionary) -> String:
 	var key: String
