@@ -12,6 +12,8 @@ var phase: StringName = PHASE_SETUP
 var round: int = 0
 ## Next unused card instance ID. Instance IDs are unique within a combat.
 var next_card_instance: int = 1
+## Battlefield gauge values {gauge ID: value}; a gauge with no entry is at 0.
+var field_gauges: Dictionary = {}
 var allies: Array[AllyState] = []
 var enemies: Array[EnemyState] = []
 ## Unit refs (see UnitRef) still to act this round, in order.
@@ -31,6 +33,7 @@ func to_dict() -> Dictionary:
 		"phase": String(phase),
 		"round": round,
 		"next_card_instance": next_card_instance,
+		"field_gauges": field_gauges.duplicate(),
 		"allies": ally_list,
 		"enemies": enemy_list,
 		"timeline": timeline.duplicate(true),
@@ -42,6 +45,7 @@ func load_dict(d: Dictionary) -> void:
 	phase = StringName(d["phase"])
 	round = d["round"]
 	next_card_instance = d["next_card_instance"]
+	field_gauges = d["field_gauges"].duplicate()
 	allies.clear()
 	for entry: Dictionary in d["allies"]:
 		var a: AllyState = AllyState.new()

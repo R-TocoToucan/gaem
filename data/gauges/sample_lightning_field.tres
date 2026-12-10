@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GaugeDef" format=3]
+
+[ext_resource type="Script" path="res://core/data/gauge_def.gd" id="1"]
+[ext_resource type="Script" path="res://core/data/gauge_gain.gd" id="2"]
+[ext_resource type="Script" path="res://core/combat/effects/effect_spec.gd" id="3"]
+
+[sub_resource type="Resource" id="gain_1"]
+script = ExtResource("2")
+event = &"card_played"
+attribute = &"attribute.sample_lightning"
+table = Array[int]([20, 20, 20, 20, 20])
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+op = &"damage"
+amount = 25
+target = &"all_enemies"
+
+[resource]
+script = ExtResource("1")
+owner = &"battlefield"
+max_value = 100
+gains = Array[ExtResource("2")]([SubResource("gain_1")])
+on_max = Array[ExtResource("3")]([SubResource("effect_1")])
+id = &"gauge.sample_lightning_field"

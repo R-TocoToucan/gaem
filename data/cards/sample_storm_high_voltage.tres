@@ -20,6 +20,7 @@ status = &"status.shock"
 script = ExtResource("1")
 owner = &"character.sample_storm"
 cost = 2
+attribute = &"attribute.sample_lightning"
 rarity = &"starter"
 target_kind = &"enemy"
 effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])

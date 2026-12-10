@@ -16,8 +16,15 @@ func _character(id: StringName = &"character.hero") -> CharacterDef:
 func _attribute(id: StringName = &"attribute.fire") -> AttributeDef:
 	var a: AttributeDef = AttributeDef.new()
 	a.id = id
-	a.gauge_max = 3
+	a.gauge = &"gauge.field"
 	return a
+
+
+func _field_gauge() -> GaugeDef:
+	var g: GaugeDef = GaugeDef.new()
+	g.id = &"gauge.field"
+	g.owner = GaugeDef.OWNER_BATTLEFIELD
+	return g
 
 
 func _card(id: StringName = &"card.hero_slash") -> CardDef:
@@ -58,6 +65,7 @@ func _base_registry() -> ContentRegistry:
 	var reg: ContentRegistry = ContentRegistry.new()
 	reg.add(_character())
 	reg.add(_attribute())
+	reg.add(_field_gauge())
 	return reg
 
 
@@ -251,8 +259,13 @@ func test_enemy_and_part_checks() -> void:
 
 func test_attribute_check() -> void:
 	var a: AttributeDef = _attribute()
-	a.gauge_max = 0
-	assert_true(_has_problem(a.validate(ContentRegistry.new()), "gauge_max must be > 0"))
+	assert_true(
+		_has_problem(a.validate(ContentRegistry.new()), "gauge 'gauge.field' does not exist")
+	)
+	var reg: ContentRegistry = _base_registry()
+	assert_eq(a.validate(reg), [] as Array[String])
+	(reg.get_def(&"gauge.field") as GaugeDef).owner = GaugeDef.OWNER_CHARACTER
+	assert_true(_has_problem(a.validate(reg), "is not a battlefield gauge"))
 
 
 func test_identity_only_types_validate_and_have_prefixes() -> void:

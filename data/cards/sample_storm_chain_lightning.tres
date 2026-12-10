@@ -14,6 +14,7 @@ chain = 3
 script = ExtResource("1")
 owner = &"character.sample_storm"
 cost = 3
+attribute = &"attribute.sample_lightning"
 rarity = &"uncommon"
 target_kind = &"enemy"
 effects = Array[ExtResource("2")]([SubResource("effect_1")])

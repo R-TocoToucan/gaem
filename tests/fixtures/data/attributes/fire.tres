@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1")
-gauge_max = 3
+gauge = &"gauge.fire_field"
 id = &"attribute.fire"

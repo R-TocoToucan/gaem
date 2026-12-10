@@ -14,6 +14,8 @@ const EVENTS: Array[StringName] = [CARD_PLAYED, DAMAGE_BLOCKED, DAMAGE_TAKEN_HP,
 @export var per: int = 1
 ## card_played only: gain by card cost; costs past the end use the last entry.
 @export var table: Array[int] = []
+## card_played on a battlefield gauge: only cards of this attribute count.
+@export var attribute: StringName = &""
 ## damage_taken_total only: percent counted for damage the owner dealt to itself.
 @export var recoil_percent: int = 100
 

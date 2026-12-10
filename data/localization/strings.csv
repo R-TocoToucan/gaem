@@ -25,6 +25,7 @@ EFFECT_DELAY,행동 {amount} 늦춤,
 EFFECT_HASTE_NEXT_ROUND,다음 라운드 속도 +{amount},
 EFFECT_SLOW_NEXT_ROUND,다음 라운드 속도 -{amount},
 UI_COMBAT_ROUND,라운드 {round},
+UI_COMBAT_FIELD_GAUGE,{name} {value}/{max},
 UI_COMBAT_SEED,시드 {seed},
 UI_COMBAT_HP,HP {hp}/{max},
 UI_COMBAT_SHIELD,보호막 {amount},
@@ -140,3 +141,4 @@ ENEMY_SAMPLE_FORT_ARCHER_NAME,성채 궁수,Fort Archer
 ENEMY_SAMPLE_PSYCHIC_DOPPELGANGER_NAME,몽상가의 분신,Psychic Doppelganger
 ENEMY_SAMPLE_TWINHEAD_SPIDER_NAME,실잣는 쌍두거미,Twinhead Spider
 ENEMY_SAMPLE_ANCIENT_GOLEM_NAME,고대 골렘,Ancient Golem
+ATTRIBUTE_SAMPLE_LIGHTNING_NAME,번개,Lightning

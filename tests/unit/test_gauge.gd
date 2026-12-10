@@ -7,6 +7,9 @@ const RIFT: StringName = &"gauge.fx_rift"
 const GRUDGE: StringName = &"gauge.fx_grudge"
 const COSTLY: StringName = &"card.fx_psychic_costly"
 const CHEAP: StringName = &"card.fx_psychic_cheap"
+const SPARK: StringName = &"card.fx_psychic_spark"
+const FIELD: StringName = &"gauge.fx_field"
+const ELEMENT: StringName = &"attribute.fx_spark"
 
 var _registry: ContentRegistry
 var _s: CombatSession
@@ -19,6 +22,14 @@ func _start(damage_gains: bool = true) -> void:
 	_registry = CombatFixture.registry()
 	_registry.add(_rift(damage_gains))
 	_registry.add(_grudge())
+	_registry.add(_field())
+	var element: AttributeDef = AttributeDef.new()
+	element.id = ELEMENT
+	element.gauge = FIELD
+	_registry.add(element)
+	var spark: CardDef = _card(SPARK, &"character.fx_psychic", 1)
+	spark.attribute = ELEMENT
+	_registry.add(spark)
 	var psychic: CharacterDef = _character(&"character.fx_psychic", 9, [RIFT] as Array[StringName])
 	psychic.last_stand_gauge = RIFT
 	psychic.last_stand_min_tier = 3
@@ -64,6 +75,18 @@ func _rift(damage_gains: bool) -> GaugeDef:
 		_effect(EffectLibrary.SUMMON_ENEMY, 0, EffectTargets.SELF),
 	]
 	def.on_max[2].enemy = DOUBLE
+	return def
+
+
+func _field() -> GaugeDef:
+	var def: GaugeDef = GaugeDef.new()
+	def.id = FIELD
+	def.owner = GaugeDef.OWNER_BATTLEFIELD
+	def.max_value = 100
+	var gain: GaugeGain = _gain(GaugeGain.CARD_PLAYED, 1, [20, 20, 20, 20, 20] as Array[int])
+	gain.attribute = ELEMENT
+	def.gains = [gain]
+	def.on_max = [_effect(EffectLibrary.DAMAGE, 25, EffectTargets.ALL_ENEMIES)]
 	return def
 
 
@@ -142,7 +165,7 @@ func _party() -> Array[Dictionary]:
 	var psychic: Array[StringName] = []
 	var tank: Array[StringName] = []
 	for i: int in 9:
-		psychic.append(COSTLY if i % 2 == 0 else CHEAP)
+		psychic.append(SPARK if i == 7 else (COSTLY if i % 2 == 0 else CHEAP))
 		tank.append(&"card.fx_tank_card")
 	return [
 		{"slot": 0, "character": &"character.fx_psychic", "deck": psychic},
@@ -242,6 +265,23 @@ func test_reaching_max_runs_on_max_summons_and_resets() -> void:
 	assert_false(_s.state.timeline.has(UnitRef.enemy_part(1, 0)), "not in this round")
 	_finish_round(1)
 	assert_true(_s.state.timeline.has(UnitRef.enemy_part(1, 0)), "acts from the next round")
+
+
+func test_field_gauge_counts_only_cards_of_its_attribute() -> void:
+	_start()
+	_play(CHEAP)
+	assert_eq(_s.state.field_gauges.get(String(FIELD), 0), 0, "no attribute")
+	_play(SPARK)
+	assert_eq(_s.state.field_gauges[String(FIELD)], 20)
+
+
+func test_field_gauge_at_max_runs_on_max_once_and_resets() -> void:
+	_start()
+	_s.state.field_gauges[String(FIELD)] = 80
+	_play(SPARK)
+	assert_eq(_s.state.field_gauges[String(FIELD)], 0, "reset_to")
+	assert_eq(_s.state.enemies[0].hp, 500 - 25, "no attacker, so no outgoing percentage")
+	assert_eq(_count(EventTypes.GAUGE_MAXED), 1)
 
 
 func test_grudge_counts_own_recoil_at_half() -> void:
