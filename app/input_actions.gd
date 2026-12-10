@@ -9,6 +9,8 @@ const END_TURN: StringName = &"end_turn"
 const SELECT_NEXT: StringName = &"select_next"
 const SELECT_PREV: StringName = &"select_prev"
 const DEBUG_CONSOLE: StringName = &"debug_console"
+const PLAYBACK_SPEED: StringName = &"playback_speed"
+const PLAYBACK_SKIP: StringName = &"playback_skip"
 const CARD_1: StringName = &"card_1"
 const CARD_2: StringName = &"card_2"
 const CARD_3: StringName = &"card_3"
@@ -30,6 +32,8 @@ static func all() -> Array[StringName]:
 		SELECT_NEXT,
 		SELECT_PREV,
 		DEBUG_CONSOLE,
+		PLAYBACK_SPEED,
+		PLAYBACK_SKIP,
 		CARD_1,
 		CARD_2,
 		CARD_3,
