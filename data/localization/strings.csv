@@ -159,3 +159,10 @@ UI_CALLOUT_ENEMY_SUMMONED,적 소환,Enemy summoned
 UI_CALLOUT_TIER_CROSSED,{name} {tier}단계,{name} tier {tier}
 UI_CALLOUT_GAUGE_MAXED,{name} 최대!,{name} max!
 GAUGE_SAMPLE_LIGHTNING_FIELD_NAME,번개,Lightning
+UI_COMBAT_TO_REWARD,보상 선택,
+UI_REWARD_TITLE,보상,
+UI_REWARD_OFFERS,제시된 카드,
+UI_REWARD_DECK,교체할 카드,
+UI_REWARD_NO_OFFERS,제시할 카드 없음,
+UI_REWARD_SKIP,건너뛰기,
+UI_REWARD_NEXT,다음 전투,
